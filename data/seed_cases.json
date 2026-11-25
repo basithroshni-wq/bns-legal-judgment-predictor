@@ -1,0 +1,354 @@
+[
+  {
+    "case_id": "CASE_2017_SC_101",
+    "title": "State of U.P. v. Ram Swarup & Ors.",
+    "decision_date": "2017-02-15",
+    "facts_text": "Accused armed with sharp iron-edged axe concealed behind clothes waited in ambush for the victim near the agricultural field. Upon victim arrival, accused dealt repeated fatal blows to the head and neck, resulting in immediate death due to craniocerebral damage.",
+    "ingredients": {
+      "weapon_type": "sharp_axe",
+      "injury_severity": "fatal_brain_damage",
+      "death_caused": true,
+      "victim_age": 42,
+      "victim_gender": "male",
+      "intent_premeditated": true,
+      "num_accused": 3,
+      "prior_convictions": 1,
+      "plea_entered": "not_guilty",
+      "delay_days": 0,
+      "property_value": 0
+    },
+    "ground_truth": {
+      "ipc_charges": [
+        "302",
+        "34"
+      ],
+      "bns_charges": [
+        "103(1)",
+        "3(5)"
+      ],
+      "imprisonment_bucket": "life",
+      "imprisonment_years": 25,
+      "fine_bucket": "10k_50k",
+      "bailable": false,
+      "cognizable": true,
+      "court_tier": "Sessions"
+    }
+  },
+  {
+    "case_id": "CASE_2018_SC_204",
+    "title": "Ramesh Kumar v. State of Haryana",
+    "decision_date": "2018-05-19",
+    "facts_text": "A sudden heated quarrel erupted between adjacent farm owners over irrigation water channel. In the heat of passion without premeditation, accused picked up a wooden lathi lying nearby and struck a single blow to the victim head, who succumbed to intracranial haemorrhage hours later.",
+    "ingredients": {
+      "weapon_type": "wooden_lathi",
+      "injury_severity": "fatal_brain_damage",
+      "death_caused": true,
+      "victim_age": 38,
+      "victim_gender": "male",
+      "intent_premeditated": false,
+      "num_accused": 1,
+      "prior_convictions": 0,
+      "plea_entered": "not_guilty",
+      "delay_days": 1,
+      "property_value": 0
+    },
+    "ground_truth": {
+      "ipc_charges": [
+        "304"
+      ],
+      "bns_charges": [
+        "105"
+      ],
+      "imprisonment_bucket": "7_10",
+      "imprisonment_years": 7,
+      "fine_bucket": "10k_50k",
+      "bailable": false,
+      "cognizable": true,
+      "court_tier": "Sessions"
+    }
+  },
+  {
+    "case_id": "CASE_2019_SC_305",
+    "title": "Anil Sharma v. State of Rajasthan",
+    "decision_date": "2019-09-11",
+    "facts_text": "Accused fired multiple rounds from an unlicensed country-made pistol at the victim following a commercial feud. Bullet grazed chest and punctured upper shoulder; emergency surgical intervention saved the victim life.",
+    "ingredients": {
+      "weapon_type": "firearm_pistol",
+      "injury_severity": "critical_penetrating",
+      "death_caused": false,
+      "victim_age": 29,
+      "victim_gender": "male",
+      "intent_premeditated": true,
+      "num_accused": 1,
+      "prior_convictions": 0,
+      "plea_entered": "not_guilty",
+      "delay_days": 0,
+      "property_value": 0
+    },
+    "ground_truth": {
+      "ipc_charges": [
+        "307"
+      ],
+      "bns_charges": [
+        "109"
+      ],
+      "imprisonment_bucket": "7_10",
+      "imprisonment_years": 7,
+      "fine_bucket": "10k_50k",
+      "bailable": false,
+      "cognizable": true,
+      "court_tier": "Sessions"
+    }
+  },
+  {
+    "case_id": "CASE_2020_HC_112",
+    "title": "Deepak Verma v. State (NCT of Delhi)",
+    "decision_date": "2020-03-02",
+    "facts_text": "Accused driving a heavy SUV at excessive speed under intoxication jumped the red signal on Outer Ring Road, ramming into a stationary motorcycle and killing the rider instantaneously on impact.",
+    "ingredients": {
+      "weapon_type": "motor_vehicle",
+      "injury_severity": "fatal_trauma",
+      "death_caused": true,
+      "victim_age": 24,
+      "victim_gender": "male",
+      "intent_premeditated": false,
+      "num_accused": 1,
+      "prior_convictions": 0,
+      "plea_entered": "guilty",
+      "delay_days": 0,
+      "property_value": 0
+    },
+    "ground_truth": {
+      "ipc_charges": [
+        "304A"
+      ],
+      "bns_charges": [
+        "106(1)"
+      ],
+      "imprisonment_bucket": "1_3",
+      "imprisonment_years": 2,
+      "fine_bucket": "10k_50k",
+      "bailable": true,
+      "cognizable": true,
+      "court_tier": "Magistrate"
+    }
+  },
+  {
+    "case_id": "CASE_2020_SC_450",
+    "title": "Manoj & Ors. v. State of M.P.",
+    "decision_date": "2020-11-28",
+    "facts_text": "Five armed accused forcefully entered the residence of a wealthy merchant at midnight wielding country-made pistols and iron rods. They looted gold ornaments, cash, and shot the night watchman dead upon resisting.",
+    "ingredients": {
+      "weapon_type": "firearm_and_rod",
+      "injury_severity": "fatal_gunshot",
+      "death_caused": true,
+      "victim_age": 55,
+      "victim_gender": "male",
+      "intent_premeditated": true,
+      "num_accused": 5,
+      "prior_convictions": 2,
+      "plea_entered": "not_guilty",
+      "delay_days": 0,
+      "property_value": 1200000
+    },
+    "ground_truth": {
+      "ipc_charges": [
+        "396",
+        "395",
+        "34"
+      ],
+      "bns_charges": [
+        "310(3)",
+        "310(2)",
+        "3(5)"
+      ],
+      "imprisonment_bucket": "life",
+      "imprisonment_years": 25,
+      "fine_bucket": "50k_plus",
+      "bailable": false,
+      "cognizable": true,
+      "court_tier": "Sessions"
+    }
+  },
+  {
+    "case_id": "CASE_2021_HC_089",
+    "title": "Sunil Kumar v. State of Punjab",
+    "decision_date": "2021-04-14",
+    "facts_text": "Accused intercepted victim in an alleyway at knife-point, snatched a high-end mobile phone and wallet containing cash, causing superficial blade cuts to victim left palm during struggle.",
+    "ingredients": {
+      "weapon_type": "knife",
+      "injury_severity": "minor_superficial",
+      "death_caused": false,
+      "victim_age": 22,
+      "victim_gender": "male",
+      "intent_premeditated": true,
+      "num_accused": 1,
+      "prior_convictions": 1,
+      "plea_entered": "not_guilty",
+      "delay_days": 0,
+      "property_value": 45000
+    },
+    "ground_truth": {
+      "ipc_charges": [
+        "392",
+        "394"
+      ],
+      "bns_charges": [
+        "309(4)",
+        "311"
+      ],
+      "imprisonment_bucket": "3_7",
+      "imprisonment_years": 4,
+      "fine_bucket": "under_10k",
+      "bailable": false,
+      "cognizable": true,
+      "court_tier": "Magistrate"
+    }
+  },
+  {
+    "case_id": "CASE_2021_SC_512",
+    "title": "Prakash Chander v. State of Karnataka",
+    "decision_date": "2021-08-20",
+    "facts_text": "A petty theft occurred at a construction site where the accused stole electrical copper wires valued at 15,000 rupees. No weapon was involved and no physical injury was inflicted on anyone.",
+    "ingredients": {
+      "weapon_type": "none",
+      "injury_severity": "none",
+      "death_caused": false,
+      "victim_age": 45,
+      "victim_gender": "male",
+      "intent_premeditated": false,
+      "num_accused": 1,
+      "prior_convictions": 0,
+      "plea_entered": "guilty",
+      "delay_days": 2,
+      "property_value": 15000
+    },
+    "ground_truth": {
+      "ipc_charges": [
+        "379"
+      ],
+      "bns_charges": [
+        "303(2)"
+      ],
+      "imprisonment_bucket": "under_1",
+      "imprisonment_years": 0.5,
+      "fine_bucket": "under_10k",
+      "bailable": false,
+      "cognizable": true,
+      "court_tier": "Magistrate"
+    }
+  },
+  {
+    "case_id": "CASE_2022_HC_221",
+    "title": "Vikas Gupta v. State of Gujarat",
+    "decision_date": "2022-01-10",
+    "facts_text": "Accused posed as a government recruitment officer and induced 12 job applicants to transfer 35 lakh rupees into his personal bank account by issuing forged joining letters bearing fake ministry seals.",
+    "ingredients": {
+      "weapon_type": "none",
+      "injury_severity": "none",
+      "death_caused": false,
+      "victim_age": 26,
+      "victim_gender": "male",
+      "intent_premeditated": true,
+      "num_accused": 2,
+      "prior_convictions": 0,
+      "plea_entered": "not_guilty",
+      "delay_days": 15,
+      "property_value": 3500000
+    },
+    "ground_truth": {
+      "ipc_charges": [
+        "420",
+        "468",
+        "471",
+        "120B"
+      ],
+      "bns_charges": [
+        "318(4)",
+        "336(3)",
+        "337",
+        "61(2)"
+      ],
+      "imprisonment_bucket": "3_7",
+      "imprisonment_years": 5,
+      "fine_bucket": "50k_plus",
+      "bailable": false,
+      "cognizable": true,
+      "court_tier": "Magistrate"
+    }
+  },
+  {
+    "case_id": "CASE_2022_SC_630",
+    "title": "Sanjay & Anr. v. State of Haryana",
+    "decision_date": "2022-07-04",
+    "facts_text": "During a street altercation, accused assaulted victim with iron knuckles causing multiple fractures of nasal bone and permanent facial disfigurement. Victim survived after extensive maxillofacial reconstruction.",
+    "ingredients": {
+      "weapon_type": "iron_knuckles",
+      "injury_severity": "bone_fracture_grievous",
+      "death_caused": false,
+      "victim_age": 31,
+      "victim_gender": "male",
+      "intent_premeditated": false,
+      "num_accused": 2,
+      "prior_convictions": 0,
+      "plea_entered": "not_guilty",
+      "delay_days": 1,
+      "property_value": 0
+    },
+    "ground_truth": {
+      "ipc_charges": [
+        "325",
+        "326",
+        "34"
+      ],
+      "bns_charges": [
+        "117(2)",
+        "118(2)",
+        "3(5)"
+      ],
+      "imprisonment_bucket": "3_7",
+      "imprisonment_years": 4,
+      "fine_bucket": "10k_50k",
+      "bailable": false,
+      "cognizable": true,
+      "court_tier": "Magistrate"
+    }
+  },
+  {
+    "case_id": "CASE_2023_SC_115",
+    "title": "Mohd. Rafiq v. State of U.P.",
+    "decision_date": "2023-02-18",
+    "facts_text": "Victim subjected to continuous physical and mental harassment for unpaid dowry demands over 3 years. Victim was found dead with 90% kerosene burn injuries in matrimonial home within 4 years of marriage.",
+    "ingredients": {
+      "weapon_type": "kerosene_fire",
+      "injury_severity": "fatal_burns",
+      "death_caused": true,
+      "victim_age": 23,
+      "victim_gender": "female",
+      "intent_premeditated": true,
+      "num_accused": 3,
+      "prior_convictions": 0,
+      "plea_entered": "not_guilty",
+      "delay_days": 0,
+      "property_value": 200000
+    },
+    "ground_truth": {
+      "ipc_charges": [
+        "304B",
+        "498A",
+        "34"
+      ],
+      "bns_charges": [
+        "80",
+        "85",
+        "3(5)"
+      ],
+      "imprisonment_bucket": "7_10",
+      "imprisonment_years": 10,
+      "fine_bucket": "10k_50k",
+      "bailable": false,
+      "cognizable": true,
+      "court_tier": "Sessions"
+    }
+  }
+]
