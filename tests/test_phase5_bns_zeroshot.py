@@ -40,6 +40,26 @@ def test_build_ilsi_label_map_parses_ipc_and_skips_non_ipc(tmp_path):
     assert lmap["1"] == "304A"
 
 
+def test_build_ilsi_label_map_handles_real_iltur_section_id_format(tmp_path):
+    statutes = [
+        {"id": "Section 2", "text": "Punishment of offences committed within India."},
+        {"id": "Section 302", "text": "Punishment for murder; see also Cr.P.C. and Section 304."},
+        {"id": "Section 323", "text": "Except in the case provided for by Section 334, punishment for hurt."},
+    ]
+    stat_path = tmp_path / "ilsi_statutes.jsonl"
+    stat_path.write_text("\n".join(json.dumps(r) for r in statutes), encoding="utf-8")
+    out_dir = tmp_path / "model"
+    base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    summary = build_label_map(
+        statutes_path=str(stat_path),
+        mapping_path=os.path.join(base_dir, "data", "ipc_bns_mapping.json"),
+        out_dir=str(out_dir),
+    )
+    assert summary["decoded_ipc"] == 3
+    lmap = json.loads((out_dir / "label_map_ipc.json").read_text(encoding="utf-8"))
+    assert lmap == {"0": "2", "1": "302", "2": "323"}
+
+
 def test_neural_charge_head_decodes_label_map_ipc(tmp_path):
     (tmp_path / "labels.json").write_text(json.dumps(["0", "1"]), encoding="utf-8")
     (tmp_path / "threshold.json").write_text(json.dumps({"threshold": 0.55}), encoding="utf-8")

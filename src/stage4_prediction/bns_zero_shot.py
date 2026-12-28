@@ -96,6 +96,8 @@ class BNSZeroShotMatcher:
                 "provision",
                 "punishment",
                 "Definition",
+                "Legal Definition",
+                "legal_definition",
                 "Description",
                 "Text",
             ],

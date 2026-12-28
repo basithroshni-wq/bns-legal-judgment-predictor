@@ -1,17 +1,17 @@
 """
-Decodes `Exploration-Lab/IL-TUR (lsi)` integer statute IDs into clean IPC section
-codes using `data/processed/ilsi_statutes.jsonl`, validated against
-`data/ipc_bns_mapping.json`.
+Decodes `Exploration-Lab/IL-TUR (lsi)` integer statute indices (`0..99`) into
+clean IPC section codes using `data/processed/ilsi_statutes.jsonl`, validated
+against `data/ipc_bns_mapping.json`.
+
+Note on verified `IL-TUR/lsi` schema:
+  - Each row in `ilsi_train/dev/test.jsonl` stores 0-based integer indices `[0..99]`.
+  - Row `idx` in `ilsi_statutes.jsonl` has authoritative `id` like `"Section 302"`
+    and full IPC statutory text in `text` (which may cross-reference other sections
+    or procedural Acts — so we ALWAYS parse `id`/`section` before `text`!).
 
 Writes:
-  - `models/inlegalbert_charges/label_map_ipc.json`   ({"0": "302", "1": "34", ...})
+  - `models/inlegalbert_charges/label_map_ipc.json`     ({"0": "2", "5": "34", ...})
   - `models/inlegalbert_charges/label_map_details.json` (rich IPC/BNS metadata)
-
-Usage:
-    python scripts/build_ilsi_label_map.py \
-      --statutes-file data/processed/ilsi_statutes.jsonl \
-      --mapping-file data/ipc_bns_mapping.json \
-      --out-dir models/inlegalbert_charges
 """
 import argparse
 import json
@@ -19,6 +19,8 @@ import os
 import re
 from typing import Dict, List, Optional, Tuple
 
+
+_ID_SECTION_RE = re.compile(r"(?:section|sec\.?|s\.?)?\s*(\d+[a-z]?)", re.I)
 
 _IPC_CODE_PATTERNS = [
     re.compile(r"\bsection\s+(\d+[a-z]?)\s+of\s+(?:the\s+)?(?:indian\s+penal\s+code|i\.?p\.?c\.?)", re.I),
@@ -48,15 +50,26 @@ def normalize_ipc_code(code: str) -> str:
 def extract_ipc_from_statute_record(record: Dict) -> Tuple[Optional[str], str, bool]:
     """
     Returns (ipc_code_or_None, raw_text, is_probably_ipc).
-    Inspects flexible column names (`text`, `statute`, `title`, `section`, `name`, `label`).
+    Prioritizes explicit `id`/`section` fields (e.g. `{"id": "Section 302", "text": "..."}`)
+    so cross-references inside the statute body never override the statute's own number.
     """
+    raw_id = str(record.get("id", "")).strip()
+    raw_text = str(record.get("text") or record.get("description") or "").strip()
+
+    # Case 1: authoritative `id` like "Section 302" or "Section 304A" (IL-TUR/lsi format)
+    if raw_id and re.match(r"^(?:section|sec\.?|s\.?)\s*\d+[a-z]?$", raw_id, re.I):
+        m = _ID_SECTION_RE.search(raw_id)
+        if m:
+            code = normalize_ipc_code(m.group(1))
+            return code, f"{raw_id} | {raw_text}" if raw_text else raw_id, True
+
+    # Case 2: generic schema (`statute`, `section`, `title`, `text`, ...)
     parts: List[str] = []
     for key in ("statute", "section", "title", "name", "act", "text", "description", "label"):
         val = record.get(key)
         if isinstance(val, str) and val.strip():
             parts.append(val.strip())
     if not parts:
-        # Fallback: concatenate all string fields except id
         for key, val in record.items():
             if key.lower() != "id" and isinstance(val, str) and val.strip():
                 parts.append(val.strip())
@@ -74,17 +87,25 @@ def extract_ipc_from_statute_record(record: Dict) -> Tuple[Optional[str], str, b
         m = pat.search(raw)
         if m:
             code = normalize_ipc_code(m.group(1))
-            # If no explicit IPC mention, avoid misclassifying random act sections
             return code, raw, is_ipc or not _ACT_HINTS_NON_IPC.search(raw)
     return None, raw, is_ipc
 
 
-def _extract_record_id(record: Dict, fallback_idx: int) -> str:
-    for key in ("id", "statute_id", "label_id", "labels", "idx"):
+def _extract_label_key(record: Dict, row_idx: int) -> str:
+    """
+    For IL-TUR/lsi (`id: "Section X"`), training labels are 0-based integer row indices.
+    For numeric-id fixtures (`id: 0`), use the numeric id directly.
+    """
+    raw_id = record.get("id")
+    if isinstance(raw_id, int):
+        return str(raw_id)
+    if isinstance(raw_id, str) and raw_id.strip().isdigit():
+        return raw_id.strip()
+    for key in ("statute_id", "label_id", "idx"):
         val = record.get(key)
         if val is not None and not isinstance(val, (list, dict)):
             return str(val).strip()
-    return str(fallback_idx)
+    return str(row_idx)
 
 
 def build_label_map(
@@ -109,26 +130,28 @@ def build_label_map(
     non_ipc_skipped = 0
 
     for idx, rec in enumerate(records):
-        rid = _extract_record_id(rec, idx)
+        key = _extract_label_key(rec, idx)
         code, raw, is_ipc = extract_ipc_from_statute_record(rec)
         if not code or not is_ipc:
             non_ipc_skipped += 1
-            details[rid] = {
+            details[key] = {
                 "ipc": None,
                 "bns": None,
+                "statute_id": rec.get("id"),
                 "verified_in_mapping": False,
                 "raw_preview": raw[:180],
             }
             continue
 
         mapped = ipc_lookup.get(code)
-        label_map_ipc[rid] = code
+        label_map_ipc[key] = code
         if mapped:
             verified_in_core += 1
-        details[rid] = {
+        details[key] = {
             "ipc": code,
             "bns": mapped["bns"] if mapped else None,
             "title": mapped["title"] if mapped else None,
+            "statute_id": rec.get("id"),
             "verified_in_mapping": bool(mapped),
             "raw_preview": raw[:180],
         }
