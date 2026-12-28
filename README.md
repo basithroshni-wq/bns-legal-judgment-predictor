@@ -61,4 +61,12 @@ git clone --depth 1 https://github.com/basithroshni-wq/bns-legal-judgment-predic
 | `LegalSummarizer (extractive, k=6)` | **35.25** | **9.10** | **17.68** | 11.8% | **208.9** |
 | `zero-shot nsi319/legal-led-base-16384` | 22.20 | 4.87 | 14.17 | 4.9% | 3419.9 |
 
-Phase 4 also adds **Split Conformal Prediction** (`SplitConformalCalibrator`, 90% target coverage, statute-clipped sets), a **Factor-Flip `"What-If"` Counterfactual Engine** (`POST /api/counterfactuals`), and class-balanced `weighted_bce` + threshold-tuned `InLegalBERT` training (`34/34` pytest passing).
+## Verified Phase 4 `law-ai/InLegalBERT` Training (`Exploration-Lab/IL-TUR`, `lsi`, 5,000 train / 5,000 val, 50 labels)
+
+| Epoch | Loss | Tuned Thr | Micro-F1 | Macro-F1 | P@1 | P@3 | P@5 | Hamming Loss |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 1 | 0.9980 | 0.55 | 0.3133 | 0.2154 | 0.421 | 0.292 | 0.250 | 0.1408 |
+| 2 | 0.8496 | 0.60 | 0.3586 | 0.2588 | 0.467 | 0.331 | 0.277 | 0.1140 |
+| **3 (Best)** | **0.7912** | **0.60** | **0.3713** | **0.2730** | **0.4752** | **0.3414** | **0.2845** | **0.1106** |
+
+Phase 4 also adds **Split Conformal Prediction** (`SplitConformalCalibrator`, 90% target coverage, statute-clipped sets), a **Factor-Flip `"What-If"` Counterfactual Engine** (`POST /api/counterfactuals`), and full `34/34` passing pytest tests.

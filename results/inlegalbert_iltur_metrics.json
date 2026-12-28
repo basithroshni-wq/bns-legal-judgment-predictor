@@ -1,0 +1,23 @@
+{
+  "dataset": "Exploration-Lab/IL-TUR (lsi)",
+  "backbone": "law-ai/InLegalBERT",
+  "loss": "weighted_bce",
+  "train_size": 5000,
+  "val_size": 5000,
+  "num_labels": 50,
+  "epochs": 3,
+  "best_epoch": 3,
+  "best_threshold": 0.6,
+  "best_micro_f1": 0.3713,
+  "macro_f1": 0.273,
+  "precision_at_1": 0.4752,
+  "precision_at_3": 0.3414,
+  "precision_at_5": 0.2845,
+  "hamming_loss": 0.1106,
+  "epoch_history": [
+    {"epoch": 1, "loss": 0.9980, "thr": 0.55, "micro_f1": 0.3133, "macro_f1": 0.2154, "p_at_1": 0.421, "p_at_3": 0.292, "p_at_5": 0.250, "hamming": 0.1408},
+    {"epoch": 2, "loss": 0.8496, "thr": 0.60, "micro_f1": 0.3586, "macro_f1": 0.2588, "p_at_1": 0.467, "p_at_3": 0.331, "p_at_5": 0.277, "hamming": 0.1140},
+    {"epoch": 3, "loss": 0.7912, "thr": 0.60, "micro_f1": 0.3713, "macro_f1": 0.2730, "p_at_1": 0.4752, "p_at_3": 0.3414, "p_at_5": 0.2845, "hamming": 0.1106}
+  ],
+  "checkpoint_backup": "Google Drive: /content/drive/MyDrive/bns_models/inlegalbert_lsi"
+}
