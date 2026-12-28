@@ -7,8 +7,11 @@ from pydantic import BaseModel, Field
 
 class LegalIngredients(BaseModel):
     """Structured crime ingredients extracted from pre-verdict FIR/chargesheet."""
-    weapon_type: str = Field(default="none", description="e.g. sharp_axe, wooden_lathi, firearm, knife, none")
-    injury_severity: str = Field(default="none", description="e.g. fatal_brain_damage, fatal_burns, critical_penetrating, bone_fracture_grievous, minor_superficial, none")
+    weapon_type: str = Field(default="none", description="Canonical weapon type, e.g. sharp_axe, wooden_lathi, firearm_pistol, knife, blunt_heavy, poison_toxic, ligature, none")
+    weapon_category: str = Field(default="none", description="Coarse weapon group: sharp, firearm, blunt, vehicle, chemical, fire, ligature, other, none")
+    weapon_raw: Optional[str] = Field(default=None, description="Original weapon phrase extracted from FIR text")
+    injury_severity: str = Field(default="none", description="Canonical injury subtype, e.g. fatal_brain_damage, fatal_burns, fatal_gunshot, fatal_asphyxia, fatal_poisoning, bone_fracture_grievous, critical_penetrating, burn_nonfatal, minor_superficial, none")
+    injury_raw: Optional[str] = Field(default=None, description="Original injury phrase extracted from FIR text")
     death_caused: bool = Field(default=False, description="Whether the victim died as a consequence")
     victim_age: Optional[int] = Field(default=None, description="Age of the primary victim")
     victim_gender: str = Field(default="unknown", description="male, female, other, unknown")
@@ -18,6 +21,10 @@ class LegalIngredients(BaseModel):
     plea_entered: str = Field(default="not_guilty", description="guilty or not_guilty")
     delay_days: int = Field(default=0, description="Delay in lodging FIR in days")
     property_value: float = Field(default=0.0, description="Estimated value of property looted, damaged or cheated")
+    intoxicated: bool = Field(default=False, description="Whether the accused was under the influence of alcohol/drugs")
+    offence_tags: List[str] = Field(default_factory=list, description="Non-violent and contextual offence signals, e.g. fraud_deception, forgery, dowry_cruelty, theft_snatching")
+    evidence_spans: Dict[str, str] = Field(default_factory=dict, description="Verbatim source FIR snippets backing extracted fields")
+    extraction_confidence: Dict[str, float] = Field(default_factory=dict, description="Per-field extraction confidence scores in [0, 1]")
 
 class StatuteInfo(BaseModel):
     """Metadata for an IPC section and its BNS canonical equivalent."""
@@ -32,6 +39,7 @@ class StatuteInfo(BaseModel):
     bailable: bool
     court_tier: str
     community_service: bool
+    death_penalty: bool = False
 
 class PrecedentCase(BaseModel):
     """Case-base legal historical record with masked outcome."""

@@ -44,7 +44,7 @@ class StatuteConstraintMasker:
         min_y = bounds["min_years"]
         max_y = bounds["max_years"]
         range_str = f"{min_y} to {max_y} years" if max_y < 99 else f"Minimum {min_y} years up to Life Imprisonment"
-        if "death" in allowed_buckets:
+        if bounds.get("death_penalty") and "death" in allowed_buckets:
             range_str += " or Death Penalty"
 
         return {

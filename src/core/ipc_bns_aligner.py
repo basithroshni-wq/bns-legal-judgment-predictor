@@ -29,11 +29,15 @@ class IPC_BNS_Aligner:
             
         self.by_ipc: Dict[str, StatuteInfo] = {}
         self.by_bns: Dict[str, StatuteInfo] = {}
-        
+        self.by_bns_all: Dict[str, List[StatuteInfo]] = {}
+
         for item in data:
             statute = StatuteInfo(**item)
             self.by_ipc[statute.ipc.upper()] = statute
-            self.by_bns[statute.bns.upper()] = statute
+            bns_key = statute.bns.upper()
+            if bns_key not in self.by_bns:
+                self.by_bns[bns_key] = statute
+            self.by_bns_all.setdefault(bns_key, []).append(statute)
 
     def get_by_ipc(self, ipc_section: str) -> Optional[StatuteInfo]:
         sec = ipc_section.strip().upper().replace("SECTION", "").replace("SEC", "").replace(".", "").strip()
@@ -42,6 +46,11 @@ class IPC_BNS_Aligner:
     def get_by_bns(self, bns_section: str) -> Optional[StatuteInfo]:
         sec = bns_section.strip().upper().replace("SECTION", "").replace("SEC", "").replace(".", "").strip()
         return self.by_bns.get(sec)
+
+    def get_all_by_bns(self, bns_section: str) -> List[StatuteInfo]:
+        """Returns all IPC sections mapped to the given BNS section (handles merged provisions)."""
+        sec = bns_section.strip().upper().replace("SECTION", "").replace("SEC", "").replace(".", "").strip()
+        return list(self.by_bns_all.get(sec, []))
 
     def map_ipc_to_bns(self, ipc_sections: List[str]) -> List[str]:
         """Convert a list of IPC sections to canonical BNS equivalents."""
@@ -57,20 +66,24 @@ class IPC_BNS_Aligner:
     def get_aggregate_bounds(self, ipc_sections: List[str]) -> Dict[str, Any]:
         """
         Calculates the governing statutory sentencing bounds across multiple convicted sections.
-        In Indian law, the principal (highest maximum penalty) offence establishes the upper ceiling.
+        In Indian law, the principal (highest maximum penalty) substantive offence establishes
+        the governing range. Derivative/vicarious sections (e.g., IPC 34, 120B, 149) inherit
+        the substantive offence bounds rather than escalating minor offences to Life/Sessions.
         """
+        resolved = [info for sec in ipc_sections if (info := self.get_by_ipc(sec)) is not None]
+        substantive = [info for info in resolved if info.category != "General"]
+        governing = substantive if substantive else resolved
+
         min_years = 0
         max_years = 0
         fine_allowed = False
         cognizable = False
-        bailable = True  # If any offence is non-bailable, bail is typically restricted
+        bailable = True  # If any governing offence is non-bailable, bail is typically restricted
         court_tier = "Magistrate"
         community_service = False
-        
-        for sec in ipc_sections:
-            info = self.get_by_ipc(sec)
-            if not info:
-                continue
+        death_penalty = False
+
+        for info in governing:
             if info.min_years > min_years:
                 min_years = info.min_years
             if info.max_years > max_years:
@@ -85,6 +98,8 @@ class IPC_BNS_Aligner:
                 court_tier = "Sessions"
             if info.community_service:
                 community_service = True
+            if info.death_penalty:
+                death_penalty = True
 
         return {
             "min_years": min_years,
@@ -93,27 +108,33 @@ class IPC_BNS_Aligner:
             "cognizable": cognizable,
             "bailable": bailable,
             "court_tier": court_tier,
-            "community_service": community_service
+            "community_service": community_service,
+            "death_penalty": death_penalty,
         }
 
     def get_allowed_imprisonment_buckets(self, ipc_sections: List[str]) -> List[str]:
         """
-        Returns the subset of ordinal buckets that strictly satisfy the statutory limits
-        of the charged sections (Zero statutory violations guarantee).
+        Returns the subset of ordinal buckets that strictly overlap the statutory limits
+        of the charged sections (zero statutory violations guarantee).
         """
         bounds = self.get_aggregate_bounds(ipc_sections)
         min_y = bounds["min_years"]
         max_y = bounds["max_years"]
-        
+        allows_death = bounds["death_penalty"]
+
         allowed = []
         for bucket, (low, high) in BUCKET_RANGES.items():
-            # If the bucket interval overlaps legally with [min_y, max_y]
-            # and low does not strictly exceed statutory maximum
-            if low <= max_y and high >= min_y:
+            if bucket == "death":
+                if allows_death:
+                    allowed.append(bucket)
+                continue
+            # Strict open-interval overlap avoids leaking boundary buckets
+            # (e.g., bucket '3_7' is NOT allowed for max_years=3, and '10_plus' is NOT allowed for min_years=20).
+            if low < max_y and high > min_y:
                 allowed.append(bucket)
-                
+
         # Fallback safeguard
         if not allowed:
             allowed = ["1_3"] if max_y <= 3 else ["3_7"]
-            
+
         return allowed

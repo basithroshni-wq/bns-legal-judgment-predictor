@@ -10,7 +10,8 @@
     "cognizable": true,
     "bailable": false,
     "court_tier": "Sessions",
-    "community_service": false
+    "community_service": false,
+    "death_penalty": true
   },
   {
     "ipc": "304",
@@ -283,7 +284,8 @@
     "cognizable": true,
     "bailable": false,
     "court_tier": "Sessions",
-    "community_service": false
+    "community_service": false,
+    "death_penalty": true
   },
   {
     "ipc": "376",
@@ -365,7 +367,7 @@
   },
   {
     "ipc": "394",
-    "bns": "311",
+    "bns": "309(6)",
     "title": "Voluntarily causing hurt in committing robbery",
     "category": "Property",
     "min_years": 10,
@@ -400,7 +402,8 @@
     "cognizable": true,
     "bailable": false,
     "court_tier": "Sessions",
-    "community_service": false
+    "community_service": false,
+    "death_penalty": true
   },
   {
     "ipc": "397",

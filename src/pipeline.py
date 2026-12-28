@@ -10,6 +10,7 @@ from src.stage2_graph.case_base_kg import CaseBaseLegalKG
 from src.stage3_retrieval.pagerank_similarity import PersonalizedPageRankSimilarity
 from src.stage3_retrieval.wl_kernel import WeisfeilerLehmanGraphKernel
 from src.stage3_retrieval.optimal_transport import OptimalTransportGraphSimilarity
+from src.stage3_retrieval.bm25_similarity import BM25Similarity
 from src.stage3_retrieval.rank_fusion import LearnedRankFusion
 from src.stage4_prediction.label_propagation import LabelPropagation
 from src.stage4_prediction.statute_mask import StatuteConstraintMasker
@@ -28,10 +29,11 @@ class LegalJudgementPredictorPipeline:
         self.builder = GraphBuilder()
         self.case_base = CaseBaseLegalKG(seed_cases_path)
         
-        # Retrieval components (no cosine)
+        # Retrieval components (graph + lexical BM25, no cosine)
         self.ppr = PersonalizedPageRankSimilarity()
         self.wl_kernel = WeisfeilerLehmanGraphKernel(iterations=2)
         self.ot = OptimalTransportGraphSimilarity(alpha=0.5)
+        self.bm25 = BM25Similarity()
         self.fusion = LearnedRankFusion()
 
         # Prediction & constraint components
@@ -76,34 +78,38 @@ class LegalJudgementPredictorPipeline:
         query_graph = self.builder.build_query_graph(sanitized_ingredients)
         admissible_precedents = self.case_base.get_admissible_precedents(query_date=query_date)
 
-        # Stage 3: Graph Similarity Retrieval (no cosine)
+        # Stage 3: Hybrid Graph + Lexical BM25 Retrieval (no cosine)
         s_ppr = self.ppr.compute_similarity(sanitized_ingredients.model_dump(), admissible_precedents)
         s_wl = self.wl_kernel.compute_similarity(query_graph, admissible_precedents)
         s_ot = self.ot.compute_similarity(query_graph, admissible_precedents)
-        fused_ranked = self.fusion.fuse_rankings(s_ppr, s_wl, s_ot, top_k=top_k)
+        s_bm25 = self.bm25.compute_similarity(fir_text, admissible_precedents)
+        fused_ranked = self.fusion.fuse_rankings(s_ppr, s_wl, s_ot, top_k=top_k, bm25_scores=s_bm25)
+        calibrated_ranked = self.fusion.compute_raw_support(
+            fused_ranked, s_ppr, s_wl, s_ot, bm25_scores=s_bm25
+        )
 
         # Stage 4: Prediction, Constraints & Explanation
-        raw_propagation = self.label_prop.propagate_outcomes(fused_ranked)
+        raw_propagation = self.label_prop.propagate_outcomes(calibrated_ranked)
         pred_ipc = raw_propagation["predicted_ipc"]
         raw_sentence_bucket = raw_propagation["sentence_bucket"]
 
         # Enforce hard statutory bounds (0% violations)
         statute_result = self.masker.mask_and_constrain(pred_ipc, raw_sentence_bucket)
 
-        # Check confidence gate
+        # Check confidence gate using uninflated raw multi-signal similarities
         conf_score, abstain, abstain_reason = self.confidence_gate.evaluate(
-            fused_ranked, raw_propagation["charge_distribution"]
+            calibrated_ranked, raw_propagation["charge_distribution"]
         )
 
         # Nearest-miss counterfactual explanation
         primary_charge = pred_ipc[0] if pred_ipc else "302"
         nearest_miss = self.nearest_miss_finder.find_nearest_miss(
-            sanitized_ingredients, fused_ranked, primary_charge
+            sanitized_ingredients, calibrated_ranked, primary_charge
         )
 
         # Formulate Precedent Summary List
         retrieved_summary = []
-        for cid, sim in fused_ranked:
+        for cid, sim in calibrated_ranked:
             meta = self.case_base.case_metadata.get(cid, {})
             out = self.case_base.reveal_outcome(cid)
             retrieved_summary.append({
@@ -118,15 +124,18 @@ class LegalJudgementPredictorPipeline:
 
         # Formulate executive summaries
         case_summary = (
-            f"Crime occurred with weapon '{sanitized_ingredients.weapon_type}' causing "
+            f"Crime occurred with weapon '{sanitized_ingredients.weapon_raw or sanitized_ingredients.weapon_type}' "
+            f"(category: {sanitized_ingredients.weapon_category}) causing "
             f"'{sanitized_ingredients.injury_severity}' (Death caused: {sanitized_ingredients.death_caused}). "
             f"Incident involved {sanitized_ingredients.num_accused} accused with "
             f"premeditated intent = {sanitized_ingredients.intent_premeditated}."
         )
+        if sanitized_ingredients.offence_tags:
+            case_summary += f" Detected offence signals: {', '.join(sanitized_ingredients.offence_tags)}."
 
         rationale = (
-            f"Predicted charges {statute_result['bns_charges']} (IPC {pred_ipc}) derived via topological "
-            f"graph similarity over {len(admissible_precedents)} historical precedents. "
+            f"Predicted charges {statute_result['bns_charges']} (IPC {pred_ipc}) derived via hybrid "
+            f"graph + BM25 similarity over {len(admissible_precedents)} historical precedents. "
             f"Imprisonment constrained to statutory range of {statute_result['imprisonment_range_str']}. "
             f"Offence is { 'Cognizable' if statute_result['cognizable'] else 'Non-Cognizable' } and "
             f"{ 'Bailable' if statute_result['bailable'] else 'Non-Bailable' } under trial jurisdiction of "

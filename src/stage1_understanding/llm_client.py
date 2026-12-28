@@ -13,17 +13,23 @@ class LLMProvider:
 
     SYSTEM_PROMPT = """You are an expert Indian criminal law analyst. Extract structured crime ingredients from the FIR narrative.
 Return ONLY a single valid JSON object with these exact keys:
-- "weapon_type": one of ["sharp_axe", "sharp_sword_dagger", "knife", "firearm_pistol", "wooden_lathi", "iron_rod", "motor_vehicle", "acid", "kerosene_fire", "none"]
-- "injury_severity": one of ["fatal_brain_damage", "fatal_burns", "fatal_gunshot", "fatal_trauma", "bone_fracture_grievous", "critical_penetrating", "minor_superficial", "none"]
+- "weapon_type": one of ["sharp_axe", "sharp_sword_dagger", "knife", "firearm_pistol", "blunt_heavy", "iron_rod", "wooden_lathi", "motor_vehicle", "acid", "kerosene_fire", "poison_toxic", "ligature", "other", "none"]
+- "weapon_category": one of ["sharp", "firearm", "blunt", "vehicle", "chemical", "fire", "ligature", "other", "none"]
+- "weapon_raw": exact weapon phrase from FIR or null
+- "injury_severity": one of ["fatal_brain_damage", "fatal_burns", "fatal_gunshot", "fatal_asphyxia", "fatal_poisoning", "fatal_trauma", "bone_fracture_grievous", "critical_penetrating", "burn_nonfatal", "minor_superficial", "none"]
+- "injury_raw": exact injury phrase from FIR or null
 - "death_caused": boolean (true or false)
 - "victim_age": integer or null
-- "victim_gender": one of ["male", "female", "unknown"]
+- "victim_gender": one of ["male", "female", "other", "unknown"]
 - "intent_premeditated": boolean (true or false)
 - "num_accused": integer (at least 1)
 - "prior_convictions": integer (0 if unknown)
 - "plea_entered": one of ["guilty", "not_guilty"]
 - "delay_days": integer (0 if unknown)
 - "property_value": number (0.0 if none)
+- "intoxicated": boolean (true or false)
+- "offence_tags": array of applicable tags from ["fraud_deception", "forgery", "theft_snatching", "robbery_extortion", "trespass", "abduction_kidnapping", "dowry_cruelty", "sexual_assault", "criminal_intimidation", "defamation", "negligent_driving", "intoxication", "cyber_offence", "arson_fire"]
+- "evidence_spans": object mapping extracted field names (e.g. "weapon_type", "death_caused", "injury_severity", "intent_premeditated", "offence_tags") to short VERBATIM quotes copied from the FIR
 
 Output ONLY valid JSON, with no extra explanation."""
 

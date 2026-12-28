@@ -1,0 +1,270 @@
+{
+  "version": "1.0",
+  "description": "Curated Indian Criminal Law FIR lexicon covering English synonyms, Indian English idioms, and common transliterated terms for offline extraction and fallback grounding.",
+  "weapons": {
+    "sharp_axe": {
+      "category": "sharp",
+      "terms": [
+        "axe", "hatchet", "kulhari", "kulhadi", "farsa", "pharsa",
+        "gandasa", "gandasi", "sickle", "hasua", "daranti", "billhook", "cleaver"
+      ]
+    },
+    "sharp_sword_dagger": {
+      "category": "sharp",
+      "terms": [
+        "sword", "talwar", "dagger", "machete", "chhuri", "churi",
+        "khukri", "kirpan", "katar", "gupti", "spear", "bhala", "trident", "trishul", "scythe"
+      ]
+    },
+    "knife": {
+      "category": "sharp",
+      "terms": [
+        "knife", "knives", "blade", "chhaku", "chaku", "churri",
+        "razor", "box cutter", "penknife", "switchblade", "rampuri", "sharp object", "broken bottle", "glass bottle"
+      ]
+    },
+    "firearm_pistol": {
+      "category": "firearm",
+      "terms": [
+        "pistol", "revolver", "gun", "firearm", "bullet", "bullets", "rifle",
+        "shotgun", "country-made", "country made", "katta", "tamancha", "desikatta",
+        "desi katta", "carbine", "cartridge", "gunshot", "shot dead", "opened fire", "fired rounds"
+      ]
+    },
+    "blunt_heavy": {
+      "category": "blunt",
+      "terms": [
+        "iron rod", "iron pipe", "iron knuckle", "iron knuckles", "knuckles", "brass knuckles",
+        "sariya", "saria", "rod", "metal rod", "steel rod", "hammer", "crowbar", "axe handle",
+        "stone", "stones", "brick", "bricks", "boulder", "rock", "concrete block",
+        "baseball bat", "hockey stick", "cricket bat", "spade", "shovel", "belcha", "fawda", "blunt object"
+      ]
+    },
+    "iron_rod": {
+      "category": "blunt",
+      "terms": [
+        "iron rod", "iron pipe", "sariya", "saria", "steel pipe", "metal pipe", "iron bar"
+      ]
+    },
+    "wooden_lathi": {
+      "category": "blunt",
+      "terms": [
+        "lathi", "stick", "wooden stick", "danda", "bamboo", "bamboo stick",
+        "club", "cane", "cudgel", "wooden log", "wooden plank", "batten", "baton", "pole"
+      ]
+    },
+    "motor_vehicle": {
+      "category": "vehicle",
+      "terms": [
+        "car", "truck", "bus", "suv", "lorry", "tractor", "tempo", "auto", "autorickshaw",
+        "motorcycle", "motorbike", "bike", "scooter", "scooty", "vehicle", "van", "jeep",
+        "rash driving", "hit and run", "hit-and-run", "ran over", "run over", "mowed down"
+      ]
+    },
+    "acid": {
+      "category": "chemical",
+      "terms": [
+        "acid", "tezaab", "tezab", "corrosive", "sulphuric acid", "hydrochloric acid", "vitriol", "chemical liquid"
+      ]
+    },
+    "kerosene_fire": {
+      "category": "fire",
+      "terms": [
+        "kerosene", "petrol", "diesel", "gasoline", "inflammable", "flammable",
+        "set ablaze", "set on fire", "burnt alive", "burned alive", "immolated", "fire", "burn", "burns", "lighter", "matchstick"
+      ]
+    },
+    "poison_toxic": {
+      "category": "chemical",
+      "terms": [
+        "poison", "poisoned", "poisonous", "pesticide", "insecticide", "rat poison",
+        "celphos", "cyanide", "venom", "toxic", "sedative", "spiked drink", "adulterated", "overdose", "intoxicant", "laced with"
+      ]
+    },
+    "ligature": {
+      "category": "ligature",
+      "terms": [
+        "rope", "wire", "cable", "cord", "dupatta", "shawl", "scarf", "saree",
+        "chunni", "belt", "chain", "ligature", "garrotte", "towel", "bedsheet"
+      ]
+    }
+  },
+  "death_indicators": [
+    "succumbed", "dead", "death", "killed", "died", "murdered", "fatal", "fatally",
+    "lifeless", "body found", "dead body", "corpse", "post-mortem", "postmortem",
+    "autopsy", "declared dead", "brought dead", "expired", "passed away",
+    "breathed his last", "breathed her last", "lost his life", "lost her life",
+    "slain", "slay", "lynched", "strangled", "strangulated", "throttled", "smothered",
+    "suffocated", "hanged", "hung to death", "poisoned to death", "drowned",
+    "done to death", "beaten to death", "hacked to death", "stabbed to death",
+    "shot dead", "bludgeoned to death", "burnt alive", "burned alive",
+    "instantaneously", "died on the spot", "spot death", "homicide", "crushed to death"
+  ],
+  "negation_patterns": [
+    "did not die", "didn't die", "never died", "not dead", "not fatal", "non-fatal",
+    "survived", "saved the victim", "saved his life", "saved her life", "narrowly escaped",
+    "out of danger", "alive", "no death", "without death", "failed to kill",
+    "no weapon", "without weapon", "without any weapon", "unarmed", "empty handed", "bare hands",
+    "no injury", "no physical injury", "unhurt", "unharmed", "escaped unhurt", "no hurt",
+    "without premeditation", "no premeditation", "not premeditated", "not planned", "unplanned"
+  ],
+  "injury_subtypes": {
+    "fatal_brain_damage": [
+      "head", "brain", "skull", "intracranial", "craniocerebral", "cranial",
+      "hemorrhage", "haemorrhage", "subdural", "temple", "forehead", "head injury"
+    ],
+    "fatal_burns": [
+      "burn", "burns", "burnt", "burned", "kerosene", "petrol", "ablaze", "charred", "immolat", "scalded"
+    ],
+    "fatal_gunshot": [
+      "gunshot", "bullet", "shot", "firearm", "pistol", "rifle", "pellet", "wound to chest"
+    ],
+    "fatal_asphyxia": [
+      "strangl", "throttl", "asphyxi", "suffocat", "smother", "hang", "ligature", "chok", "drown"
+    ],
+    "fatal_poisoning": [
+      "poison", "toxic", "pesticide", "celphos", "cyanide", "overdose", "laced", "spiked"
+    ],
+    "bone_fracture_grievous": [
+      "fracture", "fractured", "broken bone", "broken arm", "broken leg", "broken jaw",
+      "nasal bone", "dislocat", "amputat", "grievous", "disfigur", "permanent",
+      "loss of vision", "loss of eye", "blinded", "acid burn", "facial burn",
+      "severed", "crushed", "paralysed", "paralyzed", "coma", "unconscious"
+    ],
+    "critical_penetrating": [
+      "puncture", "penetrat", "stabbed", "stab wound", "graze", "grazed",
+      "critical", "icu", "surgical", "emergency surgery", "life-threatening",
+      "deep cut", "slashed", "lacerated artery", "profuse bleeding", "hospitalized", "hospitalised"
+    ],
+    "burn_nonfatal": [
+      "acid attack", "chemical burn", "scald", "burn injury", "burns on face", "facial disfigurement"
+    ],
+    "minor_superficial": [
+      "superficial", "bruise", "bruises", "scratch", "scratches", "abrasion",
+      "simple hurt", "minor injury", "minor injuries", "slight injury", "swelling",
+      "contusion", "slap", "slapped", "pushed", "shoved", "minor cut", "blade cut", "laceration"
+    ]
+  },
+  "premeditation_cues": {
+    "positive": [
+      "ambush", "pre-planned", "preplanned", "premeditat", "conspiracy", "conspired",
+      "plotted", "planned", "waited", "lying in wait", "stalked", "preparation",
+      "concealed weapon", "concealed behind", "old enmity", "previous enmity",
+      "past enmity", "revenge", "vendetta", "retaliat", "rivalry", "commercial feud",
+      "grudge", "old grudge", "contract killing", "supari", "hired",
+      "threatened earlier", "came armed", "brought a", "brought the", "lured",
+      "induced", "posed as", "impersonated", "midnight", "forcefully entered",
+      "with intent to kill"
+    ],
+    "negative": [
+      "sudden quarrel", "heated quarrel", "heat of passion", "sudden fight",
+      "sudden provocation", "accidental", "accidentally", "without premeditation",
+      "spur of the moment", "spontaneous", "verbal altercation", "rash driving",
+      "negligent", "negligence", "inadvertent", "street altercation"
+    ]
+  },
+  "offence_tags": {
+    "fraud_deception": [
+      "cheated", "cheating", "swindled", "defrauded", "fraud", "fraudulent", "scam",
+      "duped", "induced", "deceived", "false promise", "ponzi", "phishing",
+      "impersonated", "posed as", "fake job", "fake investment", "siphoned",
+      "embezzled", "misappropriated", "breach of trust", "entrusted", "faked", "tricked", "online fraud"
+    ],
+    "forgery": [
+      "forged", "forgery", "fake seal", "fake signature", "fabricated document",
+      "counterfeit", "fake letter", "joining letter", "tampered", "falsified",
+      "altered cheque", "bogus document", "forged deed", "fake certificate", "cloned"
+    ],
+    "theft_snatching": [
+      "stole", "stolen", "theft", "pilfered", "shoplifted", "pickpocket",
+      "snatched", "chain snatching", "burgled", "burglary", "missing",
+      "took away without consent", "decamped", "absconded with", "copper wire", "cash missing"
+    ],
+    "robbery_extortion": [
+      "robbed", "robbery", "dacoity", "looted", "loot", "ransacked",
+      "extorted", "extortion", "rangdari", "protection money", "hafta",
+      "at gunpoint", "at knife-point", "at knifepoint", "forcibly took", "plundered", "highway robbery"
+    ],
+    "trespass": [
+      "trespass", "trespassed", "broke into", "broken into", "house-breaking",
+      "housebreaking", "forcefully entered", "forcibly entered", "barged into",
+      "unlawful entry", "jumped the wall", "scaled the wall", "intruded"
+    ],
+    "abduction_kidnapping": [
+      "kidnapped", "kidnapping", "abducted", "abduction", "snatched the child",
+      "missing minor", "took away the minor", "forcibly dragged into", "confined",
+      "locked inside", "wrongful confinement", "wrongful restraint", "ransom", "hostage", "detained illegally"
+    ],
+    "dowry_cruelty": [
+      "dowry", "dahej", "harassment for dowry", "unpaid dowry", "matrimonial home",
+      "in-laws", "husband and relatives", "cruelty by husband", "marital cruelty",
+      "within 7 years of marriage", "within 4 years of marriage", "bride burning", "demanded cash and car", "dowry demand"
+    ],
+    "sexual_assault": [
+      "rape", "raped", "sexual assault", "sexually assaulted", "molested", "molestation",
+      "outrage modesty", "outraging modesty", "groped", "disrobe", "disrobed",
+      "sexual harassment", "unwanted touching", "stalking", "stalked repeatedly", "gang rape", "indecent assault"
+    ],
+    "criminal_intimidation": [
+      "threatened to kill", "death threat", "threatened with", "intimidated",
+      "intimidation", "warned of dire consequences", "blackmail", "blackmailed", "coerced", "menaced"
+    ],
+    "defamation": [
+      "defamed", "defamation", "false allegation", "malign", "maligned",
+      "slander", "libel", "damaged reputation", "false social media post", "character assassination"
+    ],
+    "negligent_driving": [
+      "rash driving", "negligent driving", "reckless driving", "excessive speed",
+      "overspeeding", "speeding", "jumped the red signal", "jumped red light",
+      "wrong side", "wrong lane", "hit and run", "rammed into", "collided with", "traffic accident"
+    ],
+    "intoxication": [
+      "intoxicated", "drunk", "drunken", "inebriated", "under the influence",
+      "alcohol", "liquor", "breathalyzer", "smell of alcohol", "tipsy"
+    ],
+    "cyber_offence": [
+      "otp", "upi", "bank transfer", "netbanking", "online transfer", "whatsapp",
+      "telegram", "hacked", "phishing", "link", "kyc scam", "cyber", "deepfake", "morphed"
+    ],
+    "arson_fire": [
+      "set ablaze", "set fire", "torch", "torched", "arson", "burnt down", "burned down", "petrol bomb"
+    ]
+  },
+  "gender_terms": {
+    "female": [
+      "woman", "women", "female", "girl", "wife", "daughter", "mother", "lady",
+      "widow", "sister", "bride", "aunt", "grandmother", "her", "she", "mrs", "ms", "smt", "kumari"
+    ],
+    "male": [
+      "man", "men", "male", "boy", "husband", "son", "father", "gentleman",
+      "brother", "watchman", "groom", "uncle", "grandfather", "shri", "mr"
+    ]
+  },
+  "number_words": {
+    "one": 1, "single": 1, "solo": 1,
+    "two": 2, "both": 2, "couple": 2, "pair": 2,
+    "three": 3, "trio": 3,
+    "four": 4,
+    "five": 5,
+    "six": 6,
+    "seven": 7,
+    "eight": 8,
+    "nine": 9,
+    "ten": 10,
+    "dozen": 12,
+    "mob": 6,
+    "gang": 5,
+    "group": 4
+  },
+  "plea_terms": {
+    "guilty": [
+      "pleaded guilty", "pleads guilty", "confessed", "admitted guilt",
+      "admitted his guilt", "admitted her guilt", "admitted the offence", "accepted responsibility"
+    ]
+  },
+  "prior_record_terms": [
+    "habitual", "prior record", "previous conviction", "previously convicted",
+    "history sheeter", "history-sheeter", "repeat offender", "known criminal",
+    "multiple prior", "earlier cases", "released on bail earlier", "past criminal"
+  ]
+}

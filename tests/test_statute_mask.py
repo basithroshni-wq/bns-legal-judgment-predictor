@@ -19,10 +19,28 @@ def test_statute_masker_guarantees_zero_violations():
     # An unconstrained neural model might erroneously predict 'life'
     res_theft = masker.mask_and_constrain(["379"], raw_bucket="life")
     assert res_theft["was_statutory_violation_corrected"] is True
-    assert res_theft["final_imprisonment_bucket"] in ["under_1", "1_3", "3_7"]
+    assert res_theft["final_imprisonment_bucket"] in ["under_1", "1_3"]
+    assert "3_7" not in res_theft["allowed_buckets"]
     assert res_theft["community_service"] is True
 
-    # 3. Test In-range prediction (no correction needed)
+    # 3. Derivative sections (IPC 34) must not escalate minor offences to Life/Sessions
+    res_theft_34 = masker.mask_and_constrain(["379", "34"], raw_bucket="life")
+    assert res_theft_34["max_years"] == 3
+    assert res_theft_34["court_tier"] == "Magistrate"
+    assert res_theft_34["final_imprisonment_bucket"] in ["under_1", "1_3"]
+
+    # 4. Murder (IPC 302): min 20 years must exclude '10_plus'
+    assert "10_plus" not in res["allowed_buckets"]
+    assert "life" in res["allowed_buckets"]
+    assert "death" in res["allowed_buckets"]
+
+    # 5. IPC 394 and 397 map to distinct BNS sections (no overwrite)
+    assert aligner.get_by_ipc("394").bns == "309(6)"
+    assert aligner.get_by_ipc("397").bns == "311"
+    assert aligner.get_by_bns("309(6)").ipc == "394"
+    assert aligner.get_by_bns("311").ipc == "397"
+
+    # 6. Test In-range prediction (no correction needed)
     res_ok = masker.mask_and_constrain(["304"], raw_bucket="7_10")
     assert res_ok["was_statutory_violation_corrected"] is False
     assert res_ok["final_imprisonment_bucket"] == "7_10"

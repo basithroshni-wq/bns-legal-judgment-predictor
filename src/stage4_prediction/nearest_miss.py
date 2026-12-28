@@ -28,7 +28,7 @@ class NearestMissFinder:
             primary_prec = prec_charges[0] if prec_charges else ""
 
             # Check if this precedent reached a different legal conclusion
-            if primary_prec != predicted_primary_charge and sim_score >= 0.50:
+            if primary_prec != predicted_primary_charge and sim_score >= 0.30:
                 meta = self.case_base.case_metadata.get(cid, {})
                 prec_ing = meta.get("ingredients", {})
 

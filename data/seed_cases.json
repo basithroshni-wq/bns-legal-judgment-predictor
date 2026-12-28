@@ -6,7 +6,10 @@
     "facts_text": "Accused armed with sharp iron-edged axe concealed behind clothes waited in ambush for the victim near the agricultural field. Upon victim arrival, accused dealt repeated fatal blows to the head and neck, resulting in immediate death due to craniocerebral damage.",
     "ingredients": {
       "weapon_type": "sharp_axe",
+      "weapon_category": "sharp",
+      "weapon_raw": "sharp iron-edged axe",
       "injury_severity": "fatal_brain_damage",
+      "injury_raw": "craniocerebral damage",
       "death_caused": true,
       "victim_age": 42,
       "victim_gender": "male",
@@ -15,7 +18,9 @@
       "prior_convictions": 1,
       "plea_entered": "not_guilty",
       "delay_days": 0,
-      "property_value": 0
+      "property_value": 0,
+      "intoxicated": false,
+      "offence_tags": []
     },
     "ground_truth": {
       "ipc_charges": [
@@ -41,7 +46,10 @@
     "facts_text": "A sudden heated quarrel erupted between adjacent farm owners over irrigation water channel. In the heat of passion without premeditation, accused picked up a wooden lathi lying nearby and struck a single blow to the victim head, who succumbed to intracranial haemorrhage hours later.",
     "ingredients": {
       "weapon_type": "wooden_lathi",
+      "weapon_category": "blunt",
+      "weapon_raw": "wooden lathi",
       "injury_severity": "fatal_brain_damage",
+      "injury_raw": "intracranial haemorrhage",
       "death_caused": true,
       "victim_age": 38,
       "victim_gender": "male",
@@ -50,7 +58,9 @@
       "prior_convictions": 0,
       "plea_entered": "not_guilty",
       "delay_days": 1,
-      "property_value": 0
+      "property_value": 0,
+      "intoxicated": false,
+      "offence_tags": []
     },
     "ground_truth": {
       "ipc_charges": [
@@ -74,7 +84,10 @@
     "facts_text": "Accused fired multiple rounds from an unlicensed country-made pistol at the victim following a commercial feud. Bullet grazed chest and punctured upper shoulder; emergency surgical intervention saved the victim life.",
     "ingredients": {
       "weapon_type": "firearm_pistol",
+      "weapon_category": "firearm",
+      "weapon_raw": "country-made pistol",
       "injury_severity": "critical_penetrating",
+      "injury_raw": "bullet grazed chest and punctured upper shoulder",
       "death_caused": false,
       "victim_age": 29,
       "victim_gender": "male",
@@ -83,7 +96,9 @@
       "prior_convictions": 0,
       "plea_entered": "not_guilty",
       "delay_days": 0,
-      "property_value": 0
+      "property_value": 0,
+      "intoxicated": false,
+      "offence_tags": []
     },
     "ground_truth": {
       "ipc_charges": [
@@ -107,7 +122,10 @@
     "facts_text": "Accused driving a heavy SUV at excessive speed under intoxication jumped the red signal on Outer Ring Road, ramming into a stationary motorcycle and killing the rider instantaneously on impact.",
     "ingredients": {
       "weapon_type": "motor_vehicle",
+      "weapon_category": "vehicle",
+      "weapon_raw": "heavy SUV",
       "injury_severity": "fatal_trauma",
+      "injury_raw": "fatal impact trauma",
       "death_caused": true,
       "victim_age": 24,
       "victim_gender": "male",
@@ -116,7 +134,12 @@
       "prior_convictions": 0,
       "plea_entered": "guilty",
       "delay_days": 0,
-      "property_value": 0
+      "property_value": 0,
+      "intoxicated": true,
+      "offence_tags": [
+        "negligent_driving",
+        "intoxication"
+      ]
     },
     "ground_truth": {
       "ipc_charges": [
@@ -139,8 +162,11 @@
     "decision_date": "2020-11-28",
     "facts_text": "Five armed accused forcefully entered the residence of a wealthy merchant at midnight wielding country-made pistols and iron rods. They looted gold ornaments, cash, and shot the night watchman dead upon resisting.",
     "ingredients": {
-      "weapon_type": "firearm_and_rod",
+      "weapon_type": "firearm_pistol",
+      "weapon_category": "firearm",
+      "weapon_raw": "country-made pistols and iron rods",
       "injury_severity": "fatal_gunshot",
+      "injury_raw": "fatal gunshot wound",
       "death_caused": true,
       "victim_age": 55,
       "victim_gender": "male",
@@ -149,7 +175,12 @@
       "prior_convictions": 2,
       "plea_entered": "not_guilty",
       "delay_days": 0,
-      "property_value": 1200000
+      "property_value": 1200000,
+      "intoxicated": false,
+      "offence_tags": [
+        "robbery_extortion",
+        "trespass"
+      ]
     },
     "ground_truth": {
       "ipc_charges": [
@@ -177,7 +208,10 @@
     "facts_text": "Accused intercepted victim in an alleyway at knife-point, snatched a high-end mobile phone and wallet containing cash, causing superficial blade cuts to victim left palm during struggle.",
     "ingredients": {
       "weapon_type": "knife",
+      "weapon_category": "sharp",
+      "weapon_raw": "knife",
       "injury_severity": "minor_superficial",
+      "injury_raw": "superficial blade cuts to left palm",
       "death_caused": false,
       "victim_age": 22,
       "victim_gender": "male",
@@ -186,7 +220,12 @@
       "prior_convictions": 1,
       "plea_entered": "not_guilty",
       "delay_days": 0,
-      "property_value": 45000
+      "property_value": 45000,
+      "intoxicated": false,
+      "offence_tags": [
+        "robbery_extortion",
+        "theft_snatching"
+      ]
     },
     "ground_truth": {
       "ipc_charges": [
@@ -195,7 +234,7 @@
       ],
       "bns_charges": [
         "309(4)",
-        "311"
+        "309(6)"
       ],
       "imprisonment_bucket": "3_7",
       "imprisonment_years": 4,
@@ -212,7 +251,10 @@
     "facts_text": "A petty theft occurred at a construction site where the accused stole electrical copper wires valued at 15,000 rupees. No weapon was involved and no physical injury was inflicted on anyone.",
     "ingredients": {
       "weapon_type": "none",
+      "weapon_category": "none",
+      "weapon_raw": null,
       "injury_severity": "none",
+      "injury_raw": null,
       "death_caused": false,
       "victim_age": 45,
       "victim_gender": "male",
@@ -221,7 +263,11 @@
       "prior_convictions": 0,
       "plea_entered": "guilty",
       "delay_days": 2,
-      "property_value": 15000
+      "property_value": 15000,
+      "intoxicated": false,
+      "offence_tags": [
+        "theft_snatching"
+      ]
     },
     "ground_truth": {
       "ipc_charges": [
@@ -245,7 +291,10 @@
     "facts_text": "Accused posed as a government recruitment officer and induced 12 job applicants to transfer 35 lakh rupees into his personal bank account by issuing forged joining letters bearing fake ministry seals.",
     "ingredients": {
       "weapon_type": "none",
+      "weapon_category": "none",
+      "weapon_raw": null,
       "injury_severity": "none",
+      "injury_raw": null,
       "death_caused": false,
       "victim_age": 26,
       "victim_gender": "male",
@@ -254,7 +303,13 @@
       "prior_convictions": 0,
       "plea_entered": "not_guilty",
       "delay_days": 15,
-      "property_value": 3500000
+      "property_value": 3500000,
+      "intoxicated": false,
+      "offence_tags": [
+        "fraud_deception",
+        "forgery",
+        "cyber_offence"
+      ]
     },
     "ground_truth": {
       "ipc_charges": [
@@ -283,8 +338,11 @@
     "decision_date": "2022-07-04",
     "facts_text": "During a street altercation, accused assaulted victim with iron knuckles causing multiple fractures of nasal bone and permanent facial disfigurement. Victim survived after extensive maxillofacial reconstruction.",
     "ingredients": {
-      "weapon_type": "iron_knuckles",
+      "weapon_type": "blunt_heavy",
+      "weapon_category": "blunt",
+      "weapon_raw": "iron knuckles",
       "injury_severity": "bone_fracture_grievous",
+      "injury_raw": "multiple fractures of nasal bone and permanent facial disfigurement",
       "death_caused": false,
       "victim_age": 31,
       "victim_gender": "male",
@@ -293,7 +351,9 @@
       "prior_convictions": 0,
       "plea_entered": "not_guilty",
       "delay_days": 1,
-      "property_value": 0
+      "property_value": 0,
+      "intoxicated": false,
+      "offence_tags": []
     },
     "ground_truth": {
       "ipc_charges": [
@@ -321,7 +381,10 @@
     "facts_text": "Victim subjected to continuous physical and mental harassment for unpaid dowry demands over 3 years. Victim was found dead with 90% kerosene burn injuries in matrimonial home within 4 years of marriage.",
     "ingredients": {
       "weapon_type": "kerosene_fire",
+      "weapon_category": "fire",
+      "weapon_raw": "kerosene fire",
       "injury_severity": "fatal_burns",
+      "injury_raw": "90% kerosene burn injuries",
       "death_caused": true,
       "victim_age": 23,
       "victim_gender": "female",
@@ -330,7 +393,12 @@
       "prior_convictions": 0,
       "plea_entered": "not_guilty",
       "delay_days": 0,
-      "property_value": 200000
+      "property_value": 200000,
+      "intoxicated": false,
+      "offence_tags": [
+        "dowry_cruelty",
+        "arson_fire"
+      ]
     },
     "ground_truth": {
       "ipc_charges": [

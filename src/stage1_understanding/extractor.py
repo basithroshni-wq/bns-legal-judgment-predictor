@@ -1,19 +1,166 @@
-import re
+import difflib
 import json
-from typing import Optional, Dict, Any
+import os
+import re
+from typing import Any, Dict, List, Optional, Tuple
 from src.core.schema import LegalIngredients
 from src.stage1_understanding.llm_client import LLMProvider
+
+_LEXICON_CACHE: Optional[Dict[str, Any]] = None
+_GUARD_WORDS_CACHE: Optional[set] = None
+
+# Lightweight irregular verb / inflection map for FIR text (safer than fuzzy matching for grammar)
+_IRREGULAR_LEMMAS: Dict[str, str] = {
+    "stole": "steal", "stolen": "steal", "stealing": "steal",
+    "slew": "slay", "slain": "slay", "slaying": "slay",
+    "burnt": "burn", "burned": "burn", "burning": "burn",
+    "hung": "hang", "hanged": "hang", "hanging": "hang",
+    "struck": "strike", "striking": "strike",
+    "stabbed": "stab", "stabbing": "stab",
+    "shot": "shoot", "shooting": "shoot",
+    "choked": "choke", "choking": "choke",
+    "strangulated": "strangled", "strangulating": "strangled",
+    "forged": "forged", "forging": "forgery",
+    "cheated": "cheated", "swindling": "swindled", "defrauding": "defrauded",
+    "duping": "duped", "looting": "looted", "robbing": "robbed",
+    "abducting": "abducted", "kidnapping": "kidnapped",
+    "hacked": "hacked", "hacking": "hacked",
+    "drowning": "drowned", "throttling": "throttled", "lynching": "lynched",
+    "pilfering": "pilfered", "snatching": "snatched",
+}
+
+
+def load_english_guard_words(guard_path: Optional[str] = None) -> set:
+    """Loads common valid English words that fuzzy matching must NOT rewrite into crime/weapon typos."""
+    global _GUARD_WORDS_CACHE
+    if guard_path is None and _GUARD_WORDS_CACHE is not None:
+        return _GUARD_WORDS_CACHE
+
+    if guard_path is None:
+        base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        guard_path = os.path.join(base_dir, "data", "english_guard_words.txt")
+
+    words = set()
+    if os.path.exists(guard_path):
+        with open(guard_path, "r", encoding="utf-8") as f:
+            for line in f:
+                w = line.strip().lower()
+                if w and not w.startswith("#") and not w.endswith("_ignored"):
+                    words.add(w)
+
+    if guard_path.endswith(os.path.join("data", "english_guard_words.txt")):
+        _GUARD_WORDS_CACHE = words
+    return words
+
+
+def _normalize_lemmas_for_matching(text: str) -> str:
+    """Appends base lemmas for irregular verbs/inflections without stripping original text spans."""
+    tokens = re.findall(r"[a-z]+", text.lower())
+    extras = [_IRREGULAR_LEMMAS[t] for t in tokens if t in _IRREGULAR_LEMMAS]
+    if not extras:
+        return text
+    return text + " " + " ".join(dict.fromkeys(extras))
+
+
+def load_legal_lexicon(lexicon_path: Optional[str] = None) -> Dict[str, Any]:
+    """Loads the externalized Indian Criminal Law FIR lexicon JSON."""
+    global _LEXICON_CACHE
+    if lexicon_path is None and _LEXICON_CACHE is not None:
+        return _LEXICON_CACHE
+
+    if lexicon_path is None:
+        base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        lexicon_path = os.path.join(base_dir, "data", "legal_lexicon.json")
+
+    with open(lexicon_path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+
+    if lexicon_path.endswith(os.path.join("data", "legal_lexicon.json")):
+        _LEXICON_CACHE = data
+    return data
+
+
+def _extract_snippet(text: str, start: int, end: int, pad: int = 28) -> str:
+    """Returns a clean verbatim window from the original FIR around [start:end]."""
+    left = max(0, start - pad)
+    right = min(len(text), end + pad)
+    snippet = text[left:right].strip().replace("\n", " ")
+    return re.sub(r"\s+", " ", snippet)
+
+
+def _is_negated_before(text_lower: str, match_start: int, window_chars: int = 28) -> bool:
+    """Checks for local negation cues immediately preceding a matched token."""
+    prefix = text_lower[max(0, match_start - window_chars):match_start]
+    return bool(re.search(r"\b(no|not|never|without|neither|nor|did not|didn't|failed to|escaped)\s+(?:\w+\s+){0,2}$", prefix))
+
+
+def find_lexicon_match(
+    text: str,
+    terms: List[str],
+    enable_fuzzy: bool = True,
+    check_negation: bool = True,
+    fuzzy_cutoff: float = 0.82,
+) -> Optional[Tuple[str, str, float]]:
+    """
+    Matches any term from `terms` inside `text` using:
+    1. Exact word-boundary / phrase match (confidence 0.95)
+    2. Prefix match for stems ending in word root (confidence 0.90)
+    3. Fuzzy single-token match for typos on words len >= 5 (confidence 0.75)
+
+    Returns (matched_term, verbatim_snippet, confidence) or None.
+    """
+    text_lower = text.lower()
+
+    # Pass 1: exact phrase / boundary match (longer phrases first for specificity)
+    for term in sorted(terms, key=len, reverse=True):
+        t = term.lower().strip()
+        if not t:
+            continue
+        # If short stem (no spaces, e.g. 'fractur', 'disfigur', 'premeditat'), allow suffix letters
+        if " " not in t and len(t) >= 6 and t[-1] in "rtlnxyg":
+            pattern = rf"\b{re.escape(t)}[a-z]*\b"
+        else:
+            pattern = rf"\b{re.escape(t)}\b"
+        for m in re.finditer(pattern, text_lower):
+            if check_negation and _is_negated_before(text_lower, m.start()):
+                continue
+            return t, _extract_snippet(text, m.start(), m.end()), 0.95
+
+    # Pass 2: fuzzy matching for single-word typos (e.g. 'pistal', 'kerosine', 'fractur')
+    # Skip words present in the valid English guard list so 'postal' != 'pistol'.
+    if enable_fuzzy:
+        single_terms = [t.lower().strip() for t in terms if " " not in t and len(t.strip()) >= 5]
+        term_set = set(single_terms)
+        guard_words = load_english_guard_words()
+        if single_terms:
+            for m in re.finditer(r"\b[a-z]{5,}\b", text_lower):
+                word = m.group(0)
+                if word in guard_words and word not in term_set:
+                    continue
+                if check_negation and _is_negated_before(text_lower, m.start()):
+                    continue
+                for term in single_terms:
+                    if abs(len(word) - len(term)) > 2:
+                        continue
+                    if word[0] != term[0]:
+                        continue
+                    ratio = difflib.SequenceMatcher(None, word, term).ratio()
+                    if ratio >= fuzzy_cutoff:
+                        return term, _extract_snippet(text, m.start(), m.end()), round(0.75 * ratio, 3)
+
+    return None
 
 
 class IngredientExtractor:
     """
     Stage 1 Component: Extracts structured legal ingredients from raw FIR / chargesheet text
-    using an open-weight LLM with strict JSON schema coercion, or a deterministic legal
-    rule-based fallback.
+    using an open-weight LLM with strict JSON schema coercion and verbatim evidence spans,
+    or an upgraded offline lexicon + fuzzy + negation fallback engine.
     """
 
-    def __init__(self, llm_callable=None):
+    def __init__(self, llm_callable=None, lexicon_path: Optional[str] = None):
         self.llm_callable = llm_callable
+        self.lexicon = load_legal_lexicon(lexicon_path)
         self.last_source: str = "rule_based_offline"
         self.last_error: Optional[str] = None
 
@@ -64,63 +211,107 @@ class IngredientExtractor:
                 return max(0.0, float(m.group(0)))
         return default
 
+    def _resolve_weapon(self, val: Any, raw_override: Optional[Any] = None) -> Tuple[str, str, Optional[str]]:
+        """Maps any weapon description to (weapon_type, weapon_category, weapon_raw) without erasing unknown items."""
+        weapons_lex = self.lexicon.get("weapons", {})
+        weapon_raw = str(raw_override).strip() if raw_override and str(raw_override).strip().lower() not in {"none", "null"} else None
+
+        if not val or not isinstance(val, str):
+            if weapon_raw:
+                val = weapon_raw
+            else:
+                return "none", "none", None
+
+        v = val.strip().lower()
+        if v in {"none", "null", "n/a", "unarmed", "no weapon"}:
+            return "none", "none", None
+
+        if weapon_raw is None:
+            weapon_raw = val.strip()
+
+        if v in weapons_lex:
+            return v, weapons_lex[v].get("category", "other"), weapon_raw
+
+        # Prefer primary assault weapons before motor_vehicle; firearm_pistol before kerosene_fire so 'opened fire' != arson
+        priority = [
+            "acid", "poison_toxic", "firearm_pistol", "sharp_axe",
+            "sharp_sword_dagger", "knife", "ligature", "iron_rod",
+            "blunt_heavy", "wooden_lathi", "kerosene_fire",
+        ]
+        ordered_keys = [k for k in priority if k in weapons_lex] + [
+            k for k in weapons_lex.keys() if k not in priority and k != "motor_vehicle"
+        ] + (["motor_vehicle"] if "motor_vehicle" in weapons_lex else [])
+        for canon_key in ordered_keys:
+            spec = weapons_lex[canon_key]
+            match = find_lexicon_match(v, spec.get("terms", []), enable_fuzzy=True, check_negation=False, fuzzy_cutoff=0.82)
+            if match:
+                return canon_key, spec.get("category", "other"), weapon_raw
+
+        # Preserve unknown weapon instead of collapsing to 'none'
+        return "other", "other", weapon_raw
+
     @staticmethod
     def _normalize_weapon(val: Any) -> str:
+        """Backward-compatible helper returning canonical weapon_type string."""
+        extractor = IngredientExtractor()
+        w_type, _, _ = extractor._resolve_weapon(val)
+        return w_type
+
+    def _resolve_injury(self, val: Any, death_caused: bool, raw_override: Optional[Any] = None) -> Tuple[str, Optional[str]]:
+        """Maps any injury description to (injury_severity, injury_raw)."""
+        injury_raw = str(raw_override).strip() if raw_override and str(raw_override).strip().lower() not in {"none", "null"} else None
         if not val or not isinstance(val, str):
-            return "none"
+            return ("fatal_trauma" if death_caused else "none"), injury_raw
+
         v = val.strip().lower()
+        if v in {"none", "null", "n/a"}:
+            return ("fatal_trauma" if death_caused else "none"), injury_raw
+
+        if injury_raw is None:
+            injury_raw = val.strip()
+
         canonical = {
-            "sharp_axe", "sharp_sword_dagger", "knife", "firearm_pistol",
-            "wooden_lathi", "iron_rod", "motor_vehicle", "acid", "kerosene_fire", "none",
+            "fatal_brain_damage", "fatal_burns", "fatal_gunshot", "fatal_asphyxia",
+            "fatal_poisoning", "fatal_trauma", "bone_fracture_grievous",
+            "critical_penetrating", "burn_nonfatal", "minor_superficial", "none",
         }
         if v in canonical:
-            return v
-        if any(k in v for k in ["axe", "hatchet", "kulhari"]):
-            return "sharp_axe"
-        if any(k in v for k in ["sword", "talwar", "dagger", "machete"]):
-            return "sharp_sword_dagger"
-        if any(k in v for k in ["knife", "blade"]):
-            return "knife"
-        if any(k in v for k in ["pistol", "gun", "firearm", "revolver", "rifle", "bullet"]):
-            return "firearm_pistol"
-        if any(k in v for k in ["lathi", "stick", "danda", "bamboo"]):
-            return "wooden_lathi"
-        if any(k in v for k in ["rod", "pipe", "knuckle", "sariya"]):
-            return "iron_rod"
-        if any(k in v for k in ["car", "truck", "suv", "vehicle", "motorcycle", "bike"]):
-            return "motor_vehicle"
-        if "acid" in v:
-            return "acid"
-        if any(k in v for k in ["kerosene", "petrol", "fire", "burn"]):
-            return "kerosene_fire"
-        return "none"
+            return v, injury_raw
+
+        subtypes = self.lexicon.get("injury_subtypes", {})
+        if death_caused:
+            for key in ["fatal_burns", "fatal_poisoning", "fatal_asphyxia", "fatal_gunshot", "fatal_brain_damage"]:
+                if find_lexicon_match(v, subtypes.get(key, []), enable_fuzzy=True, check_negation=False):
+                    return key, injury_raw
+            return "fatal_trauma", injury_raw
+
+        for key in ["bone_fracture_grievous", "burn_nonfatal", "critical_penetrating", "minor_superficial"]:
+            if find_lexicon_match(v, subtypes.get(key, []), enable_fuzzy=True, check_negation=False):
+                return key, injury_raw
+
+        return "none", injury_raw
 
     @staticmethod
     def _normalize_injury(val: Any, death_caused: bool) -> str:
-        if not val or not isinstance(val, str):
-            return "fatal_trauma" if death_caused else "none"
-        v = val.strip().lower()
-        canonical = {
-            "fatal_brain_damage", "fatal_burns", "fatal_gunshot", "fatal_trauma",
-            "bone_fracture_grievous", "critical_penetrating", "minor_superficial", "none",
-        }
-        if v in canonical:
-            return v
-        if death_caused:
-            if any(k in v for k in ["brain", "head", "skull", "intracranial", "craniocerebral"]):
-                return "fatal_brain_damage"
-            if any(k in v for k in ["burn", "fire", "kerosene"]):
-                return "fatal_burns"
-            if any(k in v for k in ["gun", "bullet", "shot"]):
-                return "fatal_gunshot"
-            return "fatal_trauma"
-        if any(k in v for k in ["fracture", "grievous", "disfigure", "amputat"]):
-            return "bone_fracture_grievous"
-        if any(k in v for k in ["penetrat", "critical", "puncture", "graze"]):
-            return "critical_penetrating"
-        if any(k in v for k in ["minor", "superficial", "simple", "bruise", "scratch"]):
-            return "minor_superficial"
-        return "none"
+        """Backward-compatible helper returning canonical injury_severity string."""
+        extractor = IngredientExtractor()
+        inj, _ = extractor._resolve_injury(val, death_caused)
+        return inj
+
+    def _sanitize_offence_tags(self, raw_tags: Any) -> List[str]:
+        valid_tags = set(self.lexicon.get("offence_tags", {}).keys())
+        if not raw_tags:
+            return []
+        if isinstance(raw_tags, str):
+            raw_tags = [t.strip() for t in raw_tags.split(",")]
+        if not isinstance(raw_tags, list):
+            return []
+        cleaned = []
+        for t in raw_tags:
+            key = str(t).strip().lower().replace(" ", "_")
+            if key in valid_tags and key not in cleaned:
+                cleaned.append(key)
+        return cleaned
 
     def _sanitize_llm_dict(self, raw_json: Dict[str, Any]) -> LegalIngredients:
         """Coerces messy LLM JSON types into strict LegalIngredients without raising ValidationError."""
@@ -131,9 +322,31 @@ class IngredientExtractor:
         plea_raw = str(raw_json.get("plea_entered") or "not_guilty").strip().lower()
         plea = "guilty" if "guilty" in plea_raw and "not" not in plea_raw else "not_guilty"
 
+        w_type, w_cat, w_raw = self._resolve_weapon(raw_json.get("weapon_type"), raw_json.get("weapon_raw"))
+        if raw_json.get("weapon_category") and w_cat == "other":
+            cand_cat = str(raw_json["weapon_category"]).strip().lower()
+            if cand_cat in {"sharp", "firearm", "blunt", "vehicle", "chemical", "fire", "ligature", "other", "none"}:
+                w_cat = cand_cat
+
+        inj_sev, inj_raw = self._resolve_injury(raw_json.get("injury_severity"), death, raw_json.get("injury_raw"))
+        tags = self._sanitize_offence_tags(raw_json.get("offence_tags"))
+        intox = self._coerce_bool(raw_json.get("intoxicated"), default=("intoxication" in tags))
+        if intox and "intoxication" not in tags:
+            tags.append("intoxication")
+
+        raw_spans = raw_json.get("evidence_spans")
+        spans: Dict[str, str] = {}
+        if isinstance(raw_spans, dict):
+            for k, v in raw_spans.items():
+                if v is not None and str(v).strip():
+                    spans[str(k)] = str(v).strip()
+
         return LegalIngredients(
-            weapon_type=self._normalize_weapon(raw_json.get("weapon_type")),
-            injury_severity=self._normalize_injury(raw_json.get("injury_severity"), death),
+            weapon_type=w_type,
+            weapon_category=w_cat,
+            weapon_raw=w_raw,
+            injury_severity=inj_sev,
+            injury_raw=inj_raw,
             death_caused=death,
             victim_age=self._coerce_int(raw_json.get("victim_age"), default=None, min_val=0),
             victim_gender=gender,
@@ -143,12 +356,16 @@ class IngredientExtractor:
             plea_entered=plea,
             delay_days=self._coerce_int(raw_json.get("delay_days"), default=0, min_val=0) or 0,
             property_value=self._coerce_float(raw_json.get("property_value"), default=0.0),
+            intoxicated=intox,
+            offence_tags=tags,
+            evidence_spans=spans,
+            extraction_confidence={"source_llm": 0.90},
         )
 
     def extract(self, fir_text: str) -> LegalIngredients:
         """
         Extracts structured crime attributes from raw FIR narrative.
-        Falls back gracefully to deterministic extraction if the LLM fails or outputs empty JSON.
+        Falls back gracefully to the lexicon-grounded offline extractor if the LLM fails.
         """
         self.last_error = None
         if self.llm_callable:
@@ -159,133 +376,230 @@ class IngredientExtractor:
                 if isinstance(raw_json, dict) and raw_json:
                     self.last_source = "llm"
                     return self._sanitize_llm_dict(raw_json)
-                self.last_error = "LLM returned empty or unparseable JSON; used deterministic fallback."
+                self.last_error = "LLM returned empty or unparseable JSON; used offline lexicon fallback."
             except Exception as e:
-                self.last_error = f"LLM extraction failed ({e}); used deterministic fallback."
+                self.last_error = f"LLM extraction failed ({e}); used offline lexicon fallback."
                 print(f"[Extractor Warning] {self.last_error}")
 
         self.last_source = "rule_based_offline"
         return self._rule_based_extract(fir_text)
 
+    @staticmethod
+    def _extract_property_value(text_lower: str) -> Tuple[float, Optional[str]]:
+        """Parses Indian currency mentions: lakhs, crores, thousands, Rs., ₹, k, comma-grouped values."""
+        # 1. Word-unit formats (e.g. "35 lakh", "1.5 crore", "20 thousand", "15,000 rupees")
+        m = re.search(r"(?:rs\.?|inr|₹)?\s*([0-9][0-9,]*(?:\.[0-9]+)?)\s*(lakh|lakhs|lac|crore|crores|cr|thousand|k|rupees|inr)\b", text_lower)
+        if m:
+            amount = float(m.group(1).replace(",", ""))
+            unit = m.group(2)
+            if unit in {"lakh", "lakhs", "lac"}:
+                return amount * 100000.0, m.group(0).strip()
+            if unit in {"crore", "crores", "cr"}:
+                return amount * 10000000.0, m.group(0).strip()
+            if unit in {"thousand", "k"}:
+                return amount * 1000.0, m.group(0).strip()
+            return amount, m.group(0).strip()
+
+        # 2. Prefixed currency symbol/abbreviation (e.g. "Rs. 45,000/-", "₹1,20,000", "INR 50000")
+        m2 = re.search(r"(?:rs\.?|inr|₹)\s*([0-9][0-9,]*(?:\.[0-9]+)?)(?:\s*/-)?", text_lower)
+        if m2:
+            amount = float(m2.group(1).replace(",", ""))
+            return amount, m2.group(0).strip()
+
+        return 0.0, None
+
     def _rule_based_extract(self, text: str) -> LegalIngredients:
         text_lower = text.lower()
+        spans: Dict[str, str] = {}
+        confidences: Dict[str, float] = {}
 
-        # 1. Death caused
-        death_keywords = ["succumbed", "dead", "death", "killed", "died", "murdered", "fatal", "lifeless", "body found"]
-        death_caused = any(kw in text_lower for kw in death_keywords)
+        # 1. Death caused (strip non-fatal threat/intent phrases so 'death threat' does not trigger death_caused)
+        death_negated = any(neg in text_lower for neg in [
+            "did not die", "didn't die", "never died", "not dead", "not fatal",
+            "non-fatal", "survived", "saved the victim", "saved his life",
+            "saved her life", "no death", "failed to kill", "out of danger",
+        ])
+        death_scrubbed = re.sub(
+            r"\b(?:death\s+threats?|life\s+threats?|threat(?:s|ened)?\s+(?:him|her|them|to)?\s*(?:with\s+)?(?:kill|murder|death)|"
+            r"intent\s+to\s+kill|attempt(?:ed|ing)?\s+to\s+(?:kill|murder)|fear\s+of\s+death|without\s+death|"
+            r"executed\s+(?:a|the|an)\s+(?:sale|deed|contract|will|agreement|bond|document|order|plan|cheque)|"
+            r"fired\s+from\s+(?:the|his|her|their)\s+(?:job|work|office|company|post))\b",
+            " ",
+            text,
+            flags=re.IGNORECASE,
+        )
+        death_match = find_lexicon_match(death_scrubbed, self.lexicon.get("death_indicators", []), enable_fuzzy=True, check_negation=True)
+        if not death_match:
+            death_match = find_lexicon_match(_normalize_lemmas_for_matching(death_scrubbed), self.lexicon.get("death_indicators", []), enable_fuzzy=False, check_negation=False)
+        death_caused = bool(death_match) and not death_negated
+        if death_caused and death_match:
+            spans["death_caused"] = death_match[1]
+            confidences["death_caused"] = death_match[2]
+        elif death_negated:
+            confidences["death_caused"] = 0.90
 
-        # 2. Weapon detection
+        # 2. Weapon detection (check explicit 'no weapon' cues first; prioritize assault weapons over vehicles)
+        no_weapon = bool(re.search(r"\b(no weapon|without (?:any )?weapon|unarmed|empty[- ]handed)\b", text_lower))
         weapon = "none"
-        if re.search(r"\b(axe|hatchet|kulhari)\b", text_lower):
-            weapon = "sharp_axe"
-        elif re.search(r"\b(sword|talwar|dagger|machete|chhuri)\b", text_lower):
-            weapon = "sharp_sword_dagger"
-        elif re.search(r"\b(knife|blade)\b", text_lower):
-            weapon = "knife"
-        elif re.search(r"\b(pistol|revolver|gun|firearm|bullet|rifle|shotgun|country-made)\b", text_lower):
-            weapon = "firearm_pistol"
-        elif re.search(r"\b(lathi|stick|danda|bamboo)\b", text_lower):
-            weapon = "wooden_lathi"
-        elif re.search(r"\b(iron rod|iron pipe|iron knuckle|sariya)\b", text_lower):
-            weapon = "iron_rod"
-        elif re.search(r"\b(car|truck|bus|suv|motorcycle|vehicle|rash driving)\b", text_lower):
-            weapon = "motor_vehicle"
-        elif re.search(r"\b(acid|chemical)\b", text_lower):
-            weapon = "acid"
-        elif re.search(r"\b(kerosene|petrol|fire|burn)\b", text_lower):
-            weapon = "kerosene_fire"
+        weapon_cat = "none"
+        weapon_raw: Optional[str] = None
+        if not no_weapon:
+            weapons_lex = self.lexicon.get("weapons", {})
+            priority = [
+                "acid", "poison_toxic", "firearm_pistol", "sharp_axe",
+                "sharp_sword_dagger", "knife", "ligature", "iron_rod",
+                "blunt_heavy", "wooden_lathi", "kerosene_fire",
+            ]
+            ordered_keys = [k for k in priority if k in weapons_lex] + [
+                k for k in weapons_lex.keys() if k not in priority and k != "motor_vehicle"
+            ] + (["motor_vehicle"] if "motor_vehicle" in weapons_lex else [])
+            best_match: Optional[Tuple[str, str, str, str, float]] = None
+            for canon_key in ordered_keys:
+                spec = weapons_lex[canon_key]
+                if canon_key == "kerosene_fire":
+                    weapon_text = re.sub(r"\b(?:opened|open|return(?:ed)?|cross)\s+fire\b|\bpetrol\s+(?:pump|station)\b", " ", text, flags=re.IGNORECASE)
+                else:
+                    weapon_text = text
+                hit = find_lexicon_match(weapon_text, spec.get("terms", []), enable_fuzzy=True, check_negation=True)
+                if hit:
+                    term, snippet, conf = hit
+                    if canon_key != "motor_vehicle" and conf >= 0.90:
+                        best_match = (canon_key, spec.get("category", "other"), term, snippet, conf)
+                        break
+                    if best_match is None or (best_match[0] == "motor_vehicle" and canon_key != "motor_vehicle") or conf > best_match[4]:
+                        best_match = (canon_key, spec.get("category", "other"), term, snippet, conf)
+            if best_match:
+                weapon, weapon_cat, weapon_raw, snippet, conf = best_match
+                spans["weapon_type"] = snippet
+                confidences["weapon_type"] = conf
 
         # 3. Injury severity
         injury = "none"
-        if death_caused:
-            if "burn" in text_lower or "kerosene" in text_lower:
-                injury = "fatal_burns"
-            elif "head" in text_lower or "brain" in text_lower or "skull" in text_lower or "intracranial" in text_lower:
-                injury = "fatal_brain_damage"
-            elif "gunshot" in text_lower or "bullet" in text_lower:
-                injury = "fatal_gunshot"
+        injury_raw: Optional[str] = None
+        no_injury = bool(re.search(r"\b(no physical injury|no injury|unhurt|unharmed|no hurt)\b", text_lower))
+        subtypes = self.lexicon.get("injury_subtypes", {})
+        if not no_injury:
+            if death_caused:
+                for key in ["fatal_burns", "fatal_poisoning", "fatal_asphyxia", "fatal_gunshot", "fatal_brain_damage"]:
+                    hit = find_lexicon_match(text, subtypes.get(key, []), enable_fuzzy=True, check_negation=False)
+                    if hit:
+                        injury, injury_raw = key, hit[0]
+                        spans["injury_severity"] = hit[1]
+                        confidences["injury_severity"] = hit[2]
+                        break
+                if injury == "none":
+                    injury = "fatal_trauma"
+                    injury_raw = "fatal trauma"
+                    confidences["injury_severity"] = 0.80
             else:
-                injury = "fatal_trauma"
-        else:
-            if re.search(r"\b(fracture|nasal bone|amputation|grievous|disfigurement|permanent)\b", text_lower):
-                injury = "bone_fracture_grievous"
-            elif re.search(r"\b(puncture|penetrating|graze|critical|icusurgical)\b", text_lower):
-                injury = "critical_penetrating"
-            elif re.search(r"\b(superficial|bruise|scratch|abrasion|simple hurt|laceration)\b", text_lower):
-                injury = "minor_superficial"
+                for key in ["bone_fracture_grievous", "burn_nonfatal", "critical_penetrating", "minor_superficial"]:
+                    hit = find_lexicon_match(text, subtypes.get(key, []), enable_fuzzy=True, check_negation=True)
+                    if hit:
+                        injury, injury_raw = key, hit[0]
+                        spans["injury_severity"] = hit[1]
+                        confidences["injury_severity"] = hit[2]
+                        break
 
-        # 4. Intent / Premeditation
+        # 4. Intent / Premeditation (negative cues override positive cues)
+        prem_lex = self.lexicon.get("premeditation_cues", {})
+        neg_prem = find_lexicon_match(text, prem_lex.get("negative", []), enable_fuzzy=False, check_negation=False)
+        pos_prem = find_lexicon_match(text, prem_lex.get("positive", []), enable_fuzzy=True, check_negation=True)
         premeditated = False
-        if re.search(r"\b(ambush|pre-planned|conspiracy|waited|stalked|preparation|concealed weapon|lying in wait)\b", text_lower):
-            premeditated = True
-        elif re.search(r"\b(sudden quarrel|heat of passion|sudden fight|accidental|without premeditation)\b", text_lower):
+        if neg_prem:
             premeditated = False
-        elif weapon in ["sharp_axe", "firearm_pistol", "sharp_sword_dagger"] and death_caused:
+            spans["intent_premeditated"] = neg_prem[1]
+            confidences["intent_premeditated"] = neg_prem[2]
+        elif pos_prem:
             premeditated = True
+            spans["intent_premeditated"] = pos_prem[1]
+            confidences["intent_premeditated"] = pos_prem[2]
+        elif weapon in {"sharp_axe", "firearm_pistol", "sharp_sword_dagger", "poison_toxic"} and death_caused:
+            premeditated = True
+            confidences["intent_premeditated"] = 0.70
 
-        # 5. Number of accused
+        # 5. Number of accused (require actor nouns adjacent to number words to avoid matching 'three hours' / 'four years')
         num_accused = 1
-        num_match = re.search(r"\b([0-9]+)\s+(accused|persons|assailants|men)\b", text_lower)
+        actor_nouns = r"(?:accused|persons?|assailants?|men|miscreants?|youths?|culprits?|attackers?|associates?|relatives?|boys?|in-laws?|people|individuals?|robbers?|dacoits?)"
+        num_match = re.search(rf"\b([0-9]+)\s+(?:armed\s+)?{actor_nouns}\b", text_lower)
         if num_match:
-            num_accused = int(num_match.group(1))
-        elif re.search(r"\b(five|5)\b", text_lower) and "accused" in text_lower:
-            num_accused = 5
-        elif re.search(r"\b(four|4)\b", text_lower) and "accused" in text_lower:
-            num_accused = 4
-        elif re.search(r"\b(three|3)\b", text_lower) and "accused" in text_lower:
-            num_accused = 3
-        elif re.search(r"\b(two|2|both)\b", text_lower) and "accused" in text_lower:
-            num_accused = 2
+            num_accused = max(1, int(num_match.group(1)))
+        else:
+            id_matches = re.findall(r"\ba-?[0-9]+\b", text_lower)
+            if len(set(id_matches)) >= 2:
+                num_accused = len(set(id_matches))
+            else:
+                num_words = self.lexicon.get("number_words", {})
+                if re.search(r"\b(mob|gang)\b", text_lower):
+                    num_accused = 6 if "mob" in text_lower else 5
+                else:
+                    for word, count in sorted(num_words.items(), key=lambda kv: -kv[1]):
+                        if word in {"mob", "gang", "group"}:
+                            continue
+                        if re.search(rf"\b{re.escape(word)}\s+(?:armed\s+)?{actor_nouns}\b", text_lower):
+                            num_accused = count
+                            break
 
         # 6. Victim gender & age
         gender = "unknown"
-        if re.search(r"\b(woman|female|girl|wife|daughter|mother|lady)\b", text_lower):
+        gender_lex = self.lexicon.get("gender_terms", {})
+        if find_lexicon_match(text_lower, gender_lex.get("female", []), enable_fuzzy=False, check_negation=False):
             gender = "female"
-        elif re.search(r"\b(man|male|boy|husband|son|father|gentleman)\b", text_lower):
+        elif find_lexicon_match(text_lower, gender_lex.get("male", []), enable_fuzzy=False, check_negation=False):
             gender = "male"
 
         age = None
-        age_match = re.search(r"\b([0-9]{1,2})\s*years?\s*old\b|\baged?\s*([0-9]{1,2})\b", text_lower)
+        age_match = re.search(r"\b([0-9]{1,2})\s*[- ]?years?\s*[- ]?old\b|\baged?\s*(?:about\s*)?([0-9]{1,2})\b", text_lower)
         if age_match:
-            val = age_match.group(1) or age_match.group(2)
-            age = int(val)
+            age = int(age_match.group(1) or age_match.group(2))
 
         # 7. Property value
-        prop_val = 0.0
-        val_match = re.search(r"\b([0-9]+(?:\.[0-9]+)?)\s*(lakh|crore|thousand|rupees|inr)\b", text_lower)
-        if val_match:
-            amount = float(val_match.group(1))
-            unit = val_match.group(2)
-            if unit == "lakh":
-                prop_val = amount * 100000
-            elif unit == "crore":
-                prop_val = amount * 10000000
-            elif unit == "thousand":
-                prop_val = amount * 1000
-            else:
-                prop_val = amount
+        prop_val, prop_span = self._extract_property_value(text_lower)
+        if prop_span:
+            spans["property_value"] = prop_span
 
-        # 8. Plea
-        plea = "not_guilty"
-        if "pleaded guilty" in text_lower or "confessed" in text_lower or "admitted" in text_lower:
-            plea = "guilty"
+        # 8. Offence tags & intoxication (use lemma-augmented view for irregular verbs like 'stolen'/'swindling')
+        offence_tags: List[str] = []
+        tag_snippets: List[str] = []
+        lemma_text = _normalize_lemmas_for_matching(text)
+        for tag, terms in self.lexicon.get("offence_tags", {}).items():
+            hit = find_lexicon_match(lemma_text, terms, enable_fuzzy=True, check_negation=True)
+            if hit:
+                offence_tags.append(tag)
+                tag_snippets.append(f"{tag}:{hit[0]}")
+        if tag_snippets:
+            spans["offence_tags"] = ", ".join(tag_snippets[:5])
+        intoxicated = "intoxication" in offence_tags
 
-        # 9. Delay in reporting
+        # 9. Plea & prior record
+        plea_terms = self.lexicon.get("plea_terms", {}).get("guilty", [])
+        plea = "guilty" if find_lexicon_match(text, plea_terms, enable_fuzzy=False, check_negation=True) else "not_guilty"
+
+        prior_terms = self.lexicon.get("prior_record_terms", [])
+        prior_conv = 1 if find_lexicon_match(text, prior_terms, enable_fuzzy=False, check_negation=True) else 0
+
+        # 10. Delay in reporting
         delay = 0
-        delay_match = re.search(r"\b([0-9]+)\s*days?\s*delay\b", text_lower)
+        delay_match = re.search(r"\b([0-9]+)\s*days?\s*(?:of\s+)?delay\b|\bdelayed?\s+(?:by\s+)?([0-9]+)\s*days?\b", text_lower)
         if delay_match:
-            delay = int(delay_match.group(1))
+            delay = int(delay_match.group(1) or delay_match.group(2))
 
         return LegalIngredients(
             weapon_type=weapon,
+            weapon_category=weapon_cat,
+            weapon_raw=weapon_raw,
             injury_severity=injury,
+            injury_raw=injury_raw,
             death_caused=death_caused,
             victim_age=age,
             victim_gender=gender,
             intent_premeditated=premeditated,
             num_accused=num_accused,
-            prior_convictions=1 if "habitual" in text_lower or "prior record" in text_lower else 0,
+            prior_convictions=prior_conv,
             plea_entered=plea,
             delay_days=delay,
             property_value=prop_val,
+            intoxicated=intoxicated,
+            offence_tags=offence_tags,
+            evidence_spans=spans,
+            extraction_confidence=confidences,
         )

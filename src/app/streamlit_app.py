@@ -121,7 +121,7 @@ st.sidebar.subheader("System Metadata")
 st.sidebar.info(
     f"📘 **Statute Nodes:** {len(pipeline.aligner.by_ipc)} IPC & BNS sections\n\n"
     f"🏛️ **Case-Base:** {len(pipeline.case_base.raw_cases)} Masked Precedents\n\n"
-    f"🔍 **Retrieval:** PPR + WL Kernel + Optimal Transport *(No Cosine)*\n\n"
+    f"🔍 **Retrieval:** PPR + WL Kernel + Optimal Transport + BM25 *(No Cosine)*\n\n"
     f"🛡️ **Statute Compliance:** 100% Guaranteed"
 )
 
@@ -260,8 +260,8 @@ if run_btn:
                 st.write("No conflicting nearest-miss was detected within the similarity boundary; precedent consensus is uniform.")
 
         with tab2:
-            st.subheader("Top Retrieved Precedents (Fused PPR + WL Kernel + Optimal Transport)")
-            st.caption("Zero cosine similarity used. Precedents ranked by structural subgraph and geodesic graph matching.")
+            st.subheader("Top Retrieved Precedents (Fused PPR + WL Kernel + Optimal Transport + BM25)")
+            st.caption("Zero cosine similarity used. Precedents ranked by structural graph matching fused with probabilistic BM25 text retrieval.")
             prec_data = []
             for p in report.retrieved_precedents:
                 prec_data.append({
@@ -277,9 +277,15 @@ if run_btn:
         with tab3:
             st.subheader("Stage 1 Extracted & Grounded Crime Ingredients")
             st.caption(f"Extractor mode used: `{report.extractor_used}`")
+            ing_data = report.extracted_ingredients or {}
+            if ing_data.get("offence_tags"):
+                st.write("**Detected Offence Signals:** " + ", ".join(f"`{t}`" for t in ing_data["offence_tags"]))
+            if ing_data.get("evidence_spans"):
+                st.write("**Grounded Evidence Spans (Verbatim from FIR):**")
+                st.table([{"Field": k, "Source Quote": v} for k, v in ing_data["evidence_spans"].items()])
             if report.validation_logs:
                 for log in report.validation_logs:
                     st.warning(log)
-            st.json(report.extracted_ingredients or {})
+            st.json(ing_data)
 
         st.caption(f"🛡️ **Disclaimer:** {report.disclaimer}")

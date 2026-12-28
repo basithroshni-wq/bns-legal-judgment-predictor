@@ -1,0 +1,321 @@
+[
+  {
+    "fir_id": "FIR_01",
+    "scenario": "Premeditated farsa ambush murder (transliterated weapon)",
+    "query_date": "2024-08-15",
+    "in_seed_base": true,
+    "fir_text": "On 12.08.2024 at about 06:15 AM, the complainant Rameshwar reported that due to old enmity over ancestral land, three accused namely A1 Mahesh, A2 Suresh and A3 Vinod waited in ambush behind thick bushes near the tube-well. As soon as his 48-year-old brother Devendra arrived on foot, A1 pulled out a sharp farsa concealed under his shawl and struck repeated blows to his skull and neck. Devendra lost his life on the spot with severe craniocerebral injury and profuse bleeding.",
+    "expected_facts": {
+      "death_caused": true,
+      "weapon_type": "sharp_axe",
+      "weapon_category": "sharp",
+      "intent_premeditated": true,
+      "num_accused": 3,
+      "victim_gender": "male",
+      "victim_age": 48
+    },
+    "expected_ipc_any": ["302", "34"]
+  },
+  {
+    "fir_id": "FIR_02",
+    "scenario": "Sudden quarrel bamboo stick homicide (without premeditation)",
+    "query_date": "2024-09-02",
+    "in_seed_base": true,
+    "fir_text": "The informant stated that on 01.09.2024 around 07:30 PM, a sudden quarrel broke out between two neighbours over parking a tractor outside the gate. In the heat of passion and without premeditation, the accused picked up a bamboo danda lying beside the drain and delivered a single blow to the forehead of 39-year-old Rajesh. The injured man was rushed to District Hospital where he expired three hours later due to intracranial haemorrhage.",
+    "expected_facts": {
+      "death_caused": true,
+      "weapon_type": "wooden_lathi",
+      "weapon_category": "blunt",
+      "intent_premeditated": false,
+      "num_accused": 1,
+      "victim_gender": "male",
+      "victim_age": 39
+    },
+    "expected_ipc_any": ["304"]
+  },
+  {
+    "fir_id": "FIR_03",
+    "scenario": "Desi katta attempt to murder (victim survived negation test)",
+    "query_date": "2024-09-10",
+    "in_seed_base": true,
+    "fir_text": "Complainant Ajay Verma, aged 31 years, alleged that following a business rivalry the accused chased him near the railway crossing and opened fire twice using an unlicensed desi katta. One bullet grazed his left chest and punctured his lung. Passersby rushed him to Trauma Centre where emergency surgery saved his life. The victim survived and is now out of danger.",
+    "expected_facts": {
+      "death_caused": false,
+      "weapon_type": "firearm_pistol",
+      "weapon_category": "firearm",
+      "intent_premeditated": true,
+      "victim_gender": "male",
+      "victim_age": 31
+    },
+    "expected_ipc_any": ["307"]
+  },
+  {
+    "fir_id": "FIR_04",
+    "scenario": "Drunk rash driving hit-and-run fatal accident",
+    "query_date": "2024-09-18",
+    "in_seed_base": true,
+    "fir_text": "At around 11:40 PM on 17.09.2024, a speeding lorry driven recklessly on the wrong side of NH-44 by an intoxicated driver jumped the red light and rammed into a scooter. The 27-year-old rider Deepak suffered fatal impact trauma and was declared dead on arrival at Civil Hospital. The breathalyzer test confirmed alcohol intoxication and the driver admitted guilt at the scene.",
+    "expected_facts": {
+      "death_caused": true,
+      "weapon_type": "motor_vehicle",
+      "weapon_category": "vehicle",
+      "intent_premeditated": false,
+      "intoxicated": true,
+      "plea_entered": "guilty",
+      "victim_age": 27
+    },
+    "expected_ipc_any": ["304A"]
+  },
+  {
+    "fir_id": "FIR_05",
+    "scenario": "Armed dacoity with fatal gunshot at midnight",
+    "query_date": "2024-10-01",
+    "in_seed_base": true,
+    "fir_text": "Six armed miscreants scaled the boundary wall and forcefully entered the bungalow of jewellery trader Mohan Lal at midnight wielding tamancha pistols and iron rods. They looted gold ornaments and cash worth Rs. 18,50,000/- from the locker. When the 58-year-old watchman resisted, they shot him dead inside the courtyard and fled.",
+    "expected_facts": {
+      "death_caused": true,
+      "weapon_category": "firearm",
+      "intent_premeditated": true,
+      "num_accused": 6,
+      "property_value": 1850000.0,
+      "victim_age": 58,
+      "offence_tags_contains": ["robbery_extortion", "trespass"]
+    },
+    "expected_ipc_any": ["396", "395"]
+  },
+  {
+    "fir_id": "FIR_06",
+    "scenario": "Highway robbery at chhaku-point with minor injury",
+    "query_date": "2024-10-05",
+    "in_seed_base": true,
+    "fir_text": "On 04.10.2024 evening, two assailants intercepted 25-year-old software engineer Karthik in an unlit lane at knife-point using a chhaku. They snatched his laptop bag, mobile phone and wallet totalling ₹65,000. During the scuffle the victim suffered superficial blade cuts on his right palm and escaped alive.",
+    "expected_facts": {
+      "death_caused": false,
+      "weapon_type": "knife",
+      "weapon_category": "sharp",
+      "num_accused": 2,
+      "property_value": 65000.0,
+      "victim_age": 25,
+      "offence_tags_contains": ["robbery_extortion", "theft_snatching"]
+    },
+    "expected_ipc_any": ["392", "394"]
+  },
+  {
+    "fir_id": "FIR_07",
+    "scenario": "Unarmed petty theft (explicit negation check)",
+    "query_date": "2024-10-12",
+    "in_seed_base": true,
+    "fir_text": "Supervisor Harish reported after 2 days delay that an unknown worker pilfered electrical copper cables and brass valves valued at Rs. 18,000/- from the warehouse storeroom overnight. No weapon was used, no force was applied and no physical injury occurred to any employee.",
+    "expected_facts": {
+      "death_caused": false,
+      "weapon_type": "none",
+      "injury_severity": "none",
+      "property_value": 18000.0,
+      "delay_days": 2,
+      "offence_tags_contains": ["theft_snatching"]
+    },
+    "expected_ipc_any": ["379"]
+  },
+  {
+    "fir_id": "FIR_08",
+    "scenario": "Online UPI job scam with forged letters (cyber + fraud + forgery)",
+    "query_date": "2024-10-20",
+    "in_seed_base": true,
+    "fir_text": "Complainant Ananya, aged 24 years, lodged a complaint after 10 days of delay stating that two accused impersonated railway recruitment officers on Telegram and swindled Rs. 4.2 lakh through UPI bank transfers on the false promise of government jobs. They emailed forged appointment letters bearing a fake seal and fabricated signatures.",
+    "expected_facts": {
+      "death_caused": false,
+      "weapon_type": "none",
+      "num_accused": 2,
+      "property_value": 420000.0,
+      "delay_days": 10,
+      "victim_gender": "female",
+      "victim_age": 24,
+      "offence_tags_contains": ["fraud_deception", "forgery", "cyber_offence"]
+    },
+    "expected_ipc_any": ["420", "468", "471"]
+  },
+  {
+    "fir_id": "FIR_09",
+    "scenario": "Grievous hurt with sariya/iron pipe in street brawl",
+    "query_date": "2024-10-28",
+    "in_seed_base": true,
+    "fir_text": "During a verbal altercation near the bus stand, two men assaulted 34-year-old shopkeeper Pankaj with an iron pipe (sariya), causing fractured nasal bone, broken left arm and permanent facial disfigurement. Doctors confirmed grievous hurt, though the victim survived after surgery.",
+    "expected_facts": {
+      "death_caused": false,
+      "weapon_category": "blunt",
+      "injury_severity": "bone_fracture_grievous",
+      "intent_premeditated": false,
+      "num_accused": 2,
+      "victim_age": 34
+    },
+    "expected_ipc_any": ["325", "326"]
+  },
+  {
+    "fir_id": "FIR_10",
+    "scenario": "Dowry death by kerosene burning in matrimonial home",
+    "query_date": "2024-11-01",
+    "in_seed_base": true,
+    "fir_text": "The father of deceased Pooja, aged 22 years, stated that within 4 years of marriage her husband and in-laws harassed her relentlessly for unpaid dowry demand of Rs. 5 lakh and a car. On 30.10.2024 she was set ablaze with kerosene inside the matrimonial home and succumbed to 92% burn injuries.",
+    "expected_facts": {
+      "death_caused": true,
+      "weapon_type": "kerosene_fire",
+      "injury_severity": "fatal_burns",
+      "victim_gender": "female",
+      "victim_age": 22,
+      "offence_tags_contains": ["dowry_cruelty"]
+    },
+    "expected_ipc_any": ["304B", "498A"]
+  },
+  {
+    "fir_id": "FIR_11",
+    "scenario": "Typo-heavy FIR (fuzzy matching stress test)",
+    "query_date": "2024-11-05",
+    "in_seed_base": true,
+    "fir_text": "Accused hid in ambus near the petrol pump carrying a country-made pistal and attacked the victim with intent to kill. The victim suffered fractur in the shoulder and deep laceration but survived without death after hospital treatment.",
+    "expected_facts": {
+      "death_caused": false,
+      "weapon_type": "firearm_pistol",
+      "injury_severity": "bone_fracture_grievous"
+    },
+    "expected_ipc_any": ["307", "325", "326"]
+  },
+  {
+    "fir_id": "FIR_12",
+    "scenario": "Poisoning / pesticide homicide (OOD weapon & injury)",
+    "query_date": "2024-11-09",
+    "in_seed_base": false,
+    "fir_text": "Wife of deceased alleged that two relatives conspired to grab agricultural land worth 25 lakh rupees and laced the victim's tea with celphos pesticide at dinner. The 52-year-old farmer vomited violently and breathed his last before reaching the clinic. Post-mortem revealed toxic poisoning.",
+    "expected_facts": {
+      "death_caused": true,
+      "weapon_type": "poison_toxic",
+      "weapon_category": "chemical",
+      "injury_severity": "fatal_poisoning",
+      "intent_premeditated": true,
+      "num_accused": 2,
+      "victim_age": 52
+    },
+    "expected_ipc_any": ["302"]
+  },
+  {
+    "fir_id": "FIR_13",
+    "scenario": "Strangulation with dupatta (OOD ligature weapon)",
+    "query_date": "2024-11-12",
+    "in_seed_base": false,
+    "fir_text": "Complainant discovered his 29-year-old sister lifeless inside her rented room with ligature marks around her neck. Neighbours saw her estranged partner enter earlier. Preliminary report concluded she was strangled to death with a dupatta following previous threats.",
+    "expected_facts": {
+      "death_caused": true,
+      "weapon_type": "ligature",
+      "weapon_category": "ligature",
+      "injury_severity": "fatal_asphyxia",
+      "victim_gender": "female",
+      "victim_age": 29
+    },
+    "expected_ipc_any": ["302", "304B"]
+  },
+  {
+    "fir_id": "FIR_14",
+    "scenario": "Acid attack (tezaab) non-fatal grievous disfigurement",
+    "query_date": "2024-11-15",
+    "in_seed_base": false,
+    "fir_text": "Two men on a motorcycle stalked a 21-year-old college girl outside the market and threw tezaab (corrosive chemical liquid) on her face after she rejected a marriage proposal. She suffered permanent facial disfigurement and partial loss of vision in her left eye but survived.",
+    "expected_facts": {
+      "death_caused": false,
+      "weapon_type": "acid",
+      "weapon_category": "chemical",
+      "injury_severity": "bone_fracture_grievous",
+      "victim_gender": "female",
+      "victim_age": 21
+    },
+    "expected_ipc_any": ["326", "326A", "307"]
+  },
+  {
+    "fir_id": "FIR_15",
+    "scenario": "Blunt stone/brick mob lynching death",
+    "query_date": "2024-11-18",
+    "in_seed_base": false,
+    "fir_text": "A mob of local men chased the accused-suspected cattle trader through the village lane and hurled large stones and heavy bricks at his head. He was beaten to death with severe skull fracture and declared brought dead at Primary Health Centre.",
+    "expected_facts": {
+      "death_caused": true,
+      "weapon_category": "blunt",
+      "injury_severity": "fatal_brain_damage",
+      "num_accused": 6
+    },
+    "expected_ipc_any": ["302", "304"]
+  },
+  {
+    "fir_id": "FIR_16",
+    "scenario": "Habitual offender burglary & housebreaking (no violence)",
+    "query_date": "2024-11-22",
+    "in_seed_base": false,
+    "fir_text": "The homeowner returned from travel to find the front lock broken and intruders had broken into the house. Silverware and cash of ₹1,20,000 were stolen. Police suspected a habitual repeat offender with previous convictions in similar burglaries. Nobody was hurt.",
+    "expected_facts": {
+      "death_caused": false,
+      "weapon_type": "none",
+      "prior_convictions": 1,
+      "property_value": 120000.0,
+      "offence_tags_contains": ["theft_snatching", "trespass"]
+    },
+    "expected_ipc_any": ["379", "380", "452"]
+  },
+  {
+    "fir_id": "FIR_17",
+    "scenario": "Kidnapping for ransom with death threat (OOD liberty offence)",
+    "query_date": "2024-11-26",
+    "in_seed_base": false,
+    "fir_text": "Four accused forcibly dragged a 10-year-old boy into a white van outside his school gate and confined him illegally in a farmhouse. Later the parents received a WhatsApp call demanding Rs. 50 lakh ransom along with a death threat if police were informed. The boy was unhurt.",
+    "expected_facts": {
+      "death_caused": false,
+      "num_accused": 4,
+      "property_value": 5000000.0,
+      "victim_age": 10,
+      "offence_tags_contains": ["abduction_kidnapping", "criminal_intimidation"]
+    },
+    "expected_ipc_any": ["364A", "363"]
+  },
+  {
+    "fir_id": "FIR_18",
+    "scenario": "Stalking, molestation and criminal intimidation (OOD women safety)",
+    "query_date": "2024-12-01",
+    "in_seed_base": false,
+    "fir_text": "A 26-year-old woman reported after 3 days delay that her former colleague repeatedly stalked her on her commute, blocked her way, groped her shoulder in public attempting to outrage modesty, and threatened to kill her if she lodged a complaint. No weapon was used.",
+    "expected_facts": {
+      "death_caused": false,
+      "weapon_type": "none",
+      "victim_gender": "female",
+      "victim_age": 26,
+      "delay_days": 3,
+      "offence_tags_contains": ["sexual_assault", "criminal_intimidation"]
+    },
+    "expected_ipc_any": ["354", "354D", "506"]
+  },
+  {
+    "fir_id": "FIR_19",
+    "scenario": "Defamation via fake social media post (OOD non-violent)",
+    "query_date": "2024-12-05",
+    "in_seed_base": false,
+    "fir_text": "A local physician lodged a complaint stating that the accused published false allegations and morphed photos on Telegram and social media to malign his character and damage his reputation after a billing dispute. No physical injury or theft occurred.",
+    "expected_facts": {
+      "death_caused": false,
+      "weapon_type": "none",
+      "injury_severity": "none",
+      "offence_tags_contains": ["defamation", "cyber_offence"]
+    },
+    "expected_ipc_any": ["499", "503"]
+  },
+  {
+    "fir_id": "FIR_20",
+    "scenario": "Temporal guard test with early query date (2019-01-01)",
+    "query_date": "2019-01-01",
+    "in_seed_base": true,
+    "fir_text": "On 25.12.2018, accused brought a sharp kulhari concealed in a blanket, waited outside the victim's hut due to past enmity, and hacked the 44-year-old man to death with severe head wounds. Craniocerebral trauma caused instant death.",
+    "expected_facts": {
+      "death_caused": true,
+      "weapon_type": "sharp_axe",
+      "weapon_category": "sharp",
+      "intent_premeditated": true,
+      "victim_gender": "male",
+      "victim_age": 44
+    },
+    "expected_ipc_any": ["302", "34"]
+  }
+]
