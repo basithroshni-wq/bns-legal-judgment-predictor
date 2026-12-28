@@ -258,3 +258,22 @@ Output ONLY valid JSON, with no extra explanation."""
             return LLMProvider.extract_json_from_text(raw_text)
 
         return ollama_extractor
+
+    @staticmethod
+    def get_ollama_text_client(
+        model: str = "llama3:8b",
+        host: str = "http://localhost:11434",
+    ) -> Callable[[str], str]:
+        """Free-form local Ollama text client for grounded narrative legal summarisation."""
+        import requests
+
+        def ollama_text(prompt: str) -> str:
+            resp = requests.post(
+                f"{host.rstrip('/')}/api/generate",
+                json={"model": model, "prompt": prompt[:4000], "stream": False},
+                timeout=45,
+            )
+            resp.raise_for_status()
+            return str(resp.json().get("response", "")).strip()
+
+        return ollama_text

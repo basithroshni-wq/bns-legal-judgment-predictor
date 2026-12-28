@@ -76,6 +76,12 @@ class JudgmentPredictionReport(BaseModel):
     abstain_reason: Optional[str] = None
     case_summary: str
     judicial_rationale: str
+    key_sentences: List[str] = Field(default_factory=list)
+    executive_brief: Optional[Dict[str, Any]] = None
+    markdown_report: Optional[str] = None
+    summary_mode: str = "extractive_offline"
+    summary_audit_logs: List[str] = Field(default_factory=list)
+    verdict_text_stripped: bool = False
     nearest_miss: Optional[NearestMissReport] = None
     retrieved_precedents: List[Dict[str, Any]] = []
     extractor_used: str = "rule_based_offline"

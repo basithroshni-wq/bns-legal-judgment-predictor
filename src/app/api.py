@@ -59,6 +59,43 @@ async def predict_judgment_pdf(
     return pipeline.predict(fir_text=fir_text, query_date=query_date, top_k=top_k)
 
 
+@app.post("/api/predict-file", response_model=JudgmentPredictionReport)
+async def predict_judgment_file(
+    file: UploadFile = File(...),
+    query_date: str = Form("2024-08-01"),
+    top_k: int = Form(4),
+):
+    if not file.filename:
+        raise HTTPException(status_code=400, detail="Filename is required.")
+    data = await file.read()
+    try:
+        text = DocumentReader.extract_text(data, filename=file.filename)
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail=f"Failed to extract text: {exc}")
+    return pipeline.predict(fir_text=text, query_date=query_date, top_k=top_k)
+
+
+@app.post("/api/summarize")
+def summarize_case(request: FIRRequest):
+    if not request.fir_text.strip():
+        raise HTTPException(status_code=400, detail="FIR text cannot be empty.")
+    report = pipeline.predict(
+        fir_text=request.fir_text,
+        query_date=request.query_date or "2024-08-01",
+        user_ingredients=request.custom_ingredients,
+        top_k=request.top_k or 4,
+    )
+    return {
+        "summary_mode": report.summary_mode,
+        "case_summary": report.case_summary,
+        "key_sentences": report.key_sentences,
+        "executive_brief": report.executive_brief,
+        "markdown_report": report.markdown_report,
+        "verdict_text_stripped": report.verdict_text_stripped,
+        "summary_audit_logs": report.summary_audit_logs,
+    }
+
+
 @app.get("/api/sections")
 def get_sections():
     sections = []

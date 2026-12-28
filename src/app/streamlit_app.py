@@ -153,16 +153,13 @@ col_input, col_meta = st.columns([2, 1])
 with col_input:
     st.subheader("1. Input Case FIR / Chargesheet")
 
-    uploaded_file = st.file_uploader("📂 Upload FIR Document (PDF or TXT):", type=["pdf", "txt"])
+    uploaded_file = st.file_uploader("📂 Upload FIR / Judgment Document (PDF, DOCX, or TXT):", type=["pdf", "docx", "txt"])
     preset_choice = st.selectbox("Or Select a Sample Pre-Loaded Scenario:", ["Custom Input"] + list(SAMPLE_FIRS.keys()))
 
     fir_text = ""
     if uploaded_file is not None:
         try:
-            if uploaded_file.name.lower().endswith(".pdf"):
-                fir_text = DocumentReader.extract_text_from_pdf(uploaded_file.read())
-            else:
-                fir_text = uploaded_file.read().decode("utf-8", errors="ignore")
+            fir_text = DocumentReader.extract_text(uploaded_file.read(), filename=uploaded_file.name)
             st.success(f"Successfully extracted {len(fir_text.split())} words from '{uploaded_file.name}'")
         except Exception as exc:
             st.error(f"Could not read uploaded file: {exc}")
@@ -238,7 +235,32 @@ if run_btn:
 
         st.markdown("---")
 
-        tab1, tab2, tab3 = st.tabs(["🎯 Nearest-Miss Counterfactual", "🕸️ Graph Precedents (No Cosine)", "📝 Extracted Ingredients"])
+        if report.verdict_text_stripped:
+            st.info("🛡️ Verdict/sentencing paragraphs were automatically stripped before prediction to prevent outcome leakage.")
+
+        tab_sum, tab1, tab2, tab3 = st.tabs([
+            "📋 Executive Summary",
+            "🎯 Nearest-Miss Counterfactual",
+            "🕸️ Graph Precedents (No Cosine)",
+            "📝 Extracted Ingredients",
+        ])
+
+        with tab_sum:
+            st.subheader(f"Grounded Legal Summary (`{report.summary_mode}`)")
+            if report.summary_audit_logs:
+                for log in report.summary_audit_logs:
+                    st.warning(log)
+            if report.key_sentences:
+                st.write("**Verbatim Key Sentences from Document:**")
+                for s in report.key_sentences:
+                    st.markdown(f"> {s}")
+            if report.markdown_report:
+                st.download_button(
+                    label="⬇️ Download Executive Brief (Markdown)",
+                    data=report.markdown_report,
+                    file_name="bns_executive_brief.md",
+                    mime="text/markdown",
+                )
 
         with tab1:
             st.subheader("Causal Explanation via Nearest-Miss Precedent")

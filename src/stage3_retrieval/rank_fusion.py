@@ -1,3 +1,5 @@
+import json
+import os
 from typing import List, Dict, Tuple, Optional
 
 
@@ -5,11 +7,26 @@ class LearnedRankFusion:
     """
     Stage 3 Supporting Component: Fuses the rankings produced by Personalized PageRank,
     Weisfeiler-Lehman Graph Kernels, Optimal Transport, and optional BM25 lexical retrieval
-    using weighted Reciprocal Rank Fusion (RRF).
+    using weighted Reciprocal Rank Fusion (RRF). Automatically loads learned weights from
+    `models/fusion_weights.json` when available.
     """
-    def __init__(self, k_constant: int = 60, weights: Optional[Dict[str, float]] = None):
+    def __init__(self, k_constant: int = 60, weights: Optional[Dict[str, float]] = None, weights_path: Optional[str] = None):
         self.k_constant = k_constant
-        self.weights = weights or {"ppr": 0.25, "wl": 0.25, "ot": 0.20, "bm25": 0.30}
+        loaded_weights = None
+        if weights is None:
+            if weights_path is None:
+                base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+                weights_path = os.path.join(base_dir, "models", "fusion_weights.json")
+            if os.path.exists(weights_path):
+                try:
+                    with open(weights_path, "r", encoding="utf-8") as f:
+                        cand = json.load(f)
+                    if isinstance(cand, dict) and {"ppr", "wl", "ot", "bm25"} <= set(cand.keys()):
+                        loaded_weights = {k: float(cand[k]) for k in ("ppr", "wl", "ot", "bm25")}
+                except Exception:
+                    loaded_weights = None
+        self.weights = weights or loaded_weights or {"ppr": 0.25, "wl": 0.25, "ot": 0.20, "bm25": 0.30}
+        self.weights_source = "explicit" if weights else ("learned_file" if loaded_weights else "default")
 
     def fuse_rankings(
         self,

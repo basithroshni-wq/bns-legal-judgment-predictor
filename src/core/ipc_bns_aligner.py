@@ -39,6 +39,42 @@ class IPC_BNS_Aligner:
                 self.by_bns[bns_key] = statute
             self.by_bns_all.setdefault(bns_key, []).append(statute)
 
+        # Optional extended BNS mappings/definitions (never overwrites verified core 52 entries)
+        self.extended_count = 0
+        default_ext = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+            "data", "processed", "bns_extended_mapping.json",
+        )
+        if os.path.exists(default_ext):
+            self.load_extended_mappings(default_ext)
+
+    def load_extended_mappings(self, extended_path: str) -> int:
+        """Loads validated supplemental IPC<->BNS entries without overwriting core sections."""
+        added = 0
+        try:
+            with open(extended_path, "r", encoding="utf-8") as f:
+                extra = json.load(f)
+            if not isinstance(extra, list):
+                return 0
+            for item in extra:
+                ipc_key = str(item.get("ipc", "")).strip().upper()
+                if not ipc_key or ipc_key in self.by_ipc:
+                    continue
+                try:
+                    statute = StatuteInfo(**item)
+                except Exception:
+                    continue
+                self.by_ipc[ipc_key] = statute
+                bns_key = statute.bns.upper()
+                if bns_key not in self.by_bns:
+                    self.by_bns[bns_key] = statute
+                self.by_bns_all.setdefault(bns_key, []).append(statute)
+                added += 1
+        except Exception:
+            return 0
+        self.extended_count += added
+        return added
+
     def get_by_ipc(self, ipc_section: str) -> Optional[StatuteInfo]:
         sec = ipc_section.strip().upper().replace("SECTION", "").replace("SEC", "").replace(".", "").strip()
         return self.by_ipc.get(sec)

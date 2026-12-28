@@ -16,6 +16,8 @@ from src.stage4_prediction.label_propagation import LabelPropagation
 from src.stage4_prediction.statute_mask import StatuteConstraintMasker
 from src.stage4_prediction.nearest_miss import NearestMissFinder
 from src.stage4_prediction.confidence_gate import ConfidenceGate
+from src.stage4_prediction.summarizer import LegalSummarizer
+from src.stage4_prediction.neural_charge_head import NeuralChargeHead
 
 class LegalJudgementPredictorPipeline:
     """
@@ -28,6 +30,8 @@ class LegalJudgementPredictorPipeline:
         seed_cases_path: Optional[str] = None,
         llm_callable=None,
         merge_strategy: str = "hybrid",
+        summary_llm_callable=None,
+        neural_model_dir: Optional[str] = None,
     ):
         self.aligner = IPC_BNS_Aligner(mapping_path)
         self.extractor = IngredientExtractor(llm_callable=llm_callable, merge_strategy=merge_strategy)
@@ -42,43 +46,65 @@ class LegalJudgementPredictorPipeline:
         self.bm25 = BM25Similarity()
         self.fusion = LearnedRankFusion()
 
-        # Prediction & constraint components
+        # Prediction, constraint, explanation & summariser components
         self.label_prop = LabelPropagation(self.case_base)
         self.masker = StatuteConstraintMasker(self.aligner)
         self.nearest_miss_finder = NearestMissFinder(self.case_base)
         self.confidence_gate = ConfidenceGate()
+        self.summarizer = LegalSummarizer()
+        self.summary_llm_callable = summary_llm_callable
+        self.neural_head = NeuralChargeHead(model_dir=neural_model_dir)
 
     def predict_from_pdf(
         self,
         pdf_input,
         query_date: str = "2024-08-01",
-        top_k: int = 4
+        top_k: int = 4,
+        enable_ocr: bool = False,
     ) -> JudgmentPredictionReport:
-        """
-        Extracts clean text directly from a PDF file path or bytes and runs the 4-stage prognosis.
-        """
-        fir_text = DocumentReader.extract_text_from_pdf(pdf_input)
+        """Extracts clean text from a PDF file path or bytes and runs the 4-stage prognosis."""
+        fir_text = DocumentReader.extract_text_from_pdf(pdf_input, enable_ocr=enable_ocr)
         return self.predict(fir_text=fir_text, query_date=query_date, top_k=top_k)
+
+    def predict_from_file(
+        self,
+        file_input,
+        filename: str,
+        query_date: str = "2024-08-01",
+        top_k: int = 4,
+        enable_ocr: bool = False,
+    ) -> JudgmentPredictionReport:
+        """Unified ingestion entrypoint for PDF, DOCX, and TXT case documents."""
+        text = DocumentReader.extract_text(file_input, filename=filename, enable_ocr=enable_ocr)
+        return self.predict(fir_text=text, query_date=query_date, top_k=top_k)
 
     def predict(
         self,
         fir_text: str,
         query_date: str = "2024-08-01",
         user_ingredients: Optional[LegalIngredients] = None,
-        top_k: int = 4
+        top_k: int = 4,
+        strip_verdict: bool = True,
     ) -> JudgmentPredictionReport:
         """
-        Executes the full 4-stage pipeline on input FIR text.
+        Executes the full 4-stage pipeline + grounded legal summariser on input FIR/judgment text.
         """
+        verdict_stripped = False
+        working_text = fir_text
+        if strip_verdict:
+            facts_only, _verdict, verdict_stripped = DocumentReader.split_facts_and_verdict(fir_text)
+            if verdict_stripped:
+                working_text = facts_only
+
         # Stage 1: FIR Understanding
         if user_ingredients:
             raw_ingredients = user_ingredients
             extractor_used = "user_provided"
         else:
-            raw_ingredients = self.extractor.extract(fir_text)
+            raw_ingredients = self.extractor.extract(working_text)
             extractor_used = self.extractor.last_source
 
-        sanitized_ingredients, audit_logs = self.validator.validate(fir_text, raw_ingredients)
+        sanitized_ingredients, audit_logs = self.validator.validate(working_text, raw_ingredients)
 
         # Stage 2: Graph Construction & Temporal Guard
         query_graph = self.builder.build_query_graph(sanitized_ingredients)
@@ -88,7 +114,7 @@ class LegalJudgementPredictorPipeline:
         s_ppr = self.ppr.compute_similarity(sanitized_ingredients.model_dump(), admissible_precedents)
         s_wl = self.wl_kernel.compute_similarity(query_graph, admissible_precedents)
         s_ot = self.ot.compute_similarity(query_graph, admissible_precedents)
-        s_bm25 = self.bm25.compute_similarity(fir_text, admissible_precedents)
+        s_bm25 = self.bm25.compute_similarity(working_text, admissible_precedents)
         fused_ranked = self.fusion.fuse_rankings(s_ppr, s_wl, s_ot, top_k=top_k, bm25_scores=s_bm25)
         calibrated_ranked = self.fusion.compute_raw_support(
             fused_ranked, s_ppr, s_wl, s_ot, bm25_scores=s_bm25
@@ -96,8 +122,15 @@ class LegalJudgementPredictorPipeline:
 
         # Stage 4: Prediction, Constraints & Explanation
         raw_propagation = self.label_prop.propagate_outcomes(calibrated_ranked)
-        pred_ipc = raw_propagation["predicted_ipc"]
+        pred_ipc = list(raw_propagation["predicted_ipc"])
         raw_sentence_bucket = raw_propagation["sentence_bucket"]
+
+        # Optional fine-tuned InLegalBERT fusion (only active when weights exist)
+        if self.neural_head.available:
+            neural_preds = self.neural_head.predict_charges(working_text, top_k=3)
+            for sec, prob in neural_preds:
+                if prob >= 0.60 and sec not in pred_ipc and self.aligner.get_by_ipc(sec):
+                    pred_ipc.append(sec)
 
         # Enforce hard statutory bounds (0% violations)
         statute_result = self.masker.mask_and_constrain(pred_ipc, raw_sentence_bucket)
@@ -128,24 +161,20 @@ class LegalJudgementPredictorPipeline:
                 "sentence_bucket": out.get("imprisonment_bucket")
             })
 
-        # Formulate executive summaries
-        case_summary = (
-            f"Crime occurred with weapon '{sanitized_ingredients.weapon_raw or sanitized_ingredients.weapon_type}' "
-            f"(category: {sanitized_ingredients.weapon_category}) causing "
-            f"'{sanitized_ingredients.injury_severity}' (Death caused: {sanitized_ingredients.death_caused}). "
-            f"Incident involved {sanitized_ingredients.num_accused} accused with "
-            f"premeditated intent = {sanitized_ingredients.intent_premeditated}."
-        )
-        if sanitized_ingredients.offence_tags:
-            case_summary += f" Detected offence signals: {', '.join(sanitized_ingredients.offence_tags)}."
-
-        rationale = (
-            f"Predicted charges {statute_result['bns_charges']} (IPC {pred_ipc}) derived via hybrid "
-            f"graph + BM25 similarity over {len(admissible_precedents)} historical precedents. "
-            f"Imprisonment constrained to statutory range of {statute_result['imprisonment_range_str']}. "
-            f"Offence is { 'Cognizable' if statute_result['cognizable'] else 'Non-Cognizable' } and "
-            f"{ 'Bailable' if statute_result['bailable'] else 'Non-Bailable' } under trial jurisdiction of "
-            f"{statute_result['court_tier']} Court."
+        # Grounded Legal Summariser (verbatim extractive + optional audited LLM rewrite)
+        summary_out = self.summarizer.summarize(
+            fir_text=working_text,
+            ingredients=sanitized_ingredients,
+            pred_ipc=pred_ipc,
+            statute_result=statute_result,
+            fine_bucket=raw_propagation["fine_bucket"],
+            confidence_score=conf_score,
+            abstain=abstain,
+            abstain_reason=abstain_reason if abstain else None,
+            retrieved_precedents=retrieved_summary,
+            nearest_miss=nearest_miss,
+            num_admissible=len(admissible_precedents),
+            llm_text_callable=self.summary_llm_callable,
         )
 
         return JudgmentPredictionReport(
@@ -162,8 +191,14 @@ class LegalJudgementPredictorPipeline:
             confidence_score=round(conf_score, 3),
             abstain=abstain,
             abstain_reason=abstain_reason if abstain else None,
-            case_summary=case_summary,
-            judicial_rationale=rationale,
+            case_summary=summary_out["case_summary"],
+            judicial_rationale=summary_out["judicial_rationale"],
+            key_sentences=summary_out["key_sentences"],
+            executive_brief=summary_out["executive_brief"],
+            markdown_report=summary_out["markdown_report"],
+            summary_mode=summary_out["summary_mode"],
+            summary_audit_logs=summary_out["summary_audit_logs"],
+            verdict_text_stripped=verdict_stripped,
             nearest_miss=nearest_miss,
             retrieved_precedents=retrieved_summary,
             extractor_used=extractor_used,
