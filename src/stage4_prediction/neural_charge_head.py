@@ -7,6 +7,8 @@ class NeuralChargeHead:
     """
     Optional inference wrapper for a fine-tuned InLegalBERT / InCaseLawBERT
     multi-label IPC charge classifier stored at `models/inlegalbert_charges/`.
+    Supports decoding `IL-TUR/lsi` integer statute IDs into IPC codes via
+    `label_map_ipc.json` when present.
     Gracefully stays inactive when weights or torch/transformers are not installed.
     """
 
@@ -18,25 +20,44 @@ class NeuralChargeHead:
         self.threshold = threshold
         self.available = False
         self.labels: List[str] = []
+        self.label_map_ipc: Dict[str, str] = {}
         self._model = None
         self._tokenizer = None
         self._device = "cpu"
         self._try_load()
 
-    def _try_load(self) -> None:
+    def _load_metadata(self) -> bool:
         meta_path = os.path.join(self.model_dir, "labels.json")
         if not os.path.exists(meta_path):
-            return
+            return False
+        with open(meta_path, "r", encoding="utf-8") as f:
+            self.labels = [str(x) for x in json.load(f)]
+        thr_path = os.path.join(self.model_dir, "threshold.json")
+        if os.path.exists(thr_path):
+            with open(thr_path, "r", encoding="utf-8") as f:
+                self.threshold = float(json.load(f).get("threshold", self.threshold))
+        lmap_path = os.path.join(self.model_dir, "label_map_ipc.json")
+        if os.path.exists(lmap_path):
+            with open(lmap_path, "r", encoding="utf-8") as f:
+                raw_map = json.load(f)
+            self.label_map_ipc = {
+                str(k): (str(v["ipc"]) if isinstance(v, dict) and "ipc" in v else str(v))
+                for k, v in raw_map.items()
+                if v is not None
+            }
+        return True
+
+    def decode_label(self, raw_label: str) -> str:
+        """Maps an IL-TUR integer label ID to its IPC section code when available."""
+        return self.label_map_ipc.get(str(raw_label), str(raw_label))
+
+    def _try_load(self) -> None:
         try:
+            if not self._load_metadata():
+                return
             import torch
             from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
-            with open(meta_path, "r", encoding="utf-8") as f:
-                self.labels = json.load(f)
-            thr_path = os.path.join(self.model_dir, "threshold.json")
-            if os.path.exists(thr_path):
-                with open(thr_path, "r", encoding="utf-8") as f:
-                    self.threshold = float(json.load(f).get("threshold", self.threshold))
             self._tokenizer = AutoTokenizer.from_pretrained(self.model_dir)
             self._model = AutoModelForSequenceClassification.from_pretrained(self.model_dir)
             self._device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -58,7 +79,13 @@ class NeuralChargeHead:
         with torch.no_grad():
             logits = self._model(**inputs).logits[0]
             probs = torch.sigmoid(logits).detach().cpu().tolist()
-        return {label: float(p) for label, p in zip(self.labels, probs)}
+        decoded: Dict[str, float] = {}
+        for raw_label, p in zip(self.labels, probs):
+            ipc_code = self.decode_label(raw_label)
+            prob = float(p)
+            if ipc_code not in decoded or prob > decoded[ipc_code]:
+                decoded[ipc_code] = prob
+        return decoded
 
     def predict_charges(self, text: str, top_k: int = 4) -> List[Tuple[str, float]]:
         """Returns top predicted (ipc_section, prob) pairs exceeding threshold."""

@@ -42,6 +42,9 @@ def main():
     parser.add_argument("--out-dir", default="results")
     parser.add_argument("--with-led", action="store_true")
     parser.add_argument("--led-model", default="nsi319/legal-led-base-16384")
+    parser.add_argument("--led-label", default="", help="Display label for LED row in summary table")
+    parser.add_argument("--led-max-input", type=int, default=4096)
+    parser.add_argument("--append-existing", action="store_true", help="Preserve prior rows (e.g. zero-shot LED) in CSV/MD")
     parser.add_argument("--max-eval", type=int, default=25)
     parser.add_argument("--max-sentences", type=int, default=6)
     args = parser.parse_args()
@@ -71,7 +74,7 @@ def main():
         "mean_latency_ms": round(ext_ms, 1),
     }]
 
-    # 2. Optional zero-shot nsi319/legal-led-base-16384
+    # 2. Optional zero-shot or fine-tuned Legal-LED
     if args.with_led:
         import torch
         from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
@@ -84,7 +87,7 @@ def main():
         led_preds = []
         t1 = time.perf_counter()
         for r in rows:
-            inputs = tok(r["document"], truncation=True, max_length=4096, return_tensors="pt").to(device)
+            inputs = tok(r["document"], truncation=True, max_length=args.led_max_input, return_tensors="pt").to(device)
             global_mask = torch.zeros_like(inputs["attention_mask"])
             global_mask[:, 0] = 1
             with torch.no_grad():
@@ -99,14 +102,33 @@ def main():
         led_ms = (time.perf_counter() - t1) * 1000.0 / max(1, len(rows))
         led_scores = compute_rouge_avg(led_preds, refs)
         led_ratio = sum(len(p.split()) / max(1, len(r["document"].split())) for p, r in zip(led_preds, rows)) / max(1, len(rows))
+        label = args.led_label or f"zero-shot {args.led_model}"
         results.append({
-            "model": f"zero-shot {args.led_model}",
+            "model": label,
             **led_scores,
             "compression_pct": round(100.0 * led_ratio, 1),
             "mean_latency_ms": round(led_ms, 1),
         })
 
     os.makedirs(args.out_dir, exist_ok=True)
+    csv_path = os.path.join(args.out_dir, "summarizer_rouge.csv")
+    if args.append_existing and os.path.exists(csv_path):
+        with open(csv_path, "r", encoding="utf-8") as f:
+            existing = list(csv.DictReader(f))
+        seen = {r["model"] for r in results}
+        merged = []
+        for ex in existing:
+            if ex["model"] not in seen and not ex["model"].startswith("LegalSummarizer"):
+                merged.append({
+                    "model": ex["model"],
+                    "rouge1": float(ex["rouge1"]),
+                    "rouge2": float(ex["rouge2"]),
+                    "rougeL": float(ex["rougeL"]),
+                    "compression_pct": float(ex["compression_pct"]),
+                    "mean_latency_ms": float(ex["mean_latency_ms"]),
+                })
+        # Put extractive first, then prior baselines, then new LED row
+        results = [results[0]] + merged + results[1:]
     md_lines = [
         f"# IN-Abs Summariser ROUGE Benchmark ({len(rows)} Real Indian SC Judgments)",
         "",

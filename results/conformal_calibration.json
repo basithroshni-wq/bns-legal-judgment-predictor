@@ -1,0 +1,99 @@
+{
+  "evaluation_scheme": "leave_one_out_seed_cases_2fold_crossfit",
+  "n_cases": 30,
+  "target_coverage": 0.9,
+  "final_q_hat": 1.0,
+  "top1_sentence_bucket_acc": 0.2667,
+  "ece_5bin": 0.2352,
+  "coverage_curve": [
+    {
+      "target_coverage": 0.6,
+      "empirical_coverage": 0.4667,
+      "mean_set_size": 2.233,
+      "abstain_rate": 0.0333,
+      "mean_q_hat": 1.0,
+      "illegal_bucket_violations": 0
+    },
+    {
+      "target_coverage": 0.7,
+      "empirical_coverage": 0.4667,
+      "mean_set_size": 2.233,
+      "abstain_rate": 0.0333,
+      "mean_q_hat": 1.0,
+      "illegal_bucket_violations": 0
+    },
+    {
+      "target_coverage": 0.75,
+      "empirical_coverage": 0.4667,
+      "mean_set_size": 2.233,
+      "abstain_rate": 0.0333,
+      "mean_q_hat": 1.0,
+      "illegal_bucket_violations": 0
+    },
+    {
+      "target_coverage": 0.8,
+      "empirical_coverage": 0.4667,
+      "mean_set_size": 2.233,
+      "abstain_rate": 0.0333,
+      "mean_q_hat": 1.0,
+      "illegal_bucket_violations": 0
+    },
+    {
+      "target_coverage": 0.85,
+      "empirical_coverage": 0.4667,
+      "mean_set_size": 2.233,
+      "abstain_rate": 0.0333,
+      "mean_q_hat": 1.0,
+      "illegal_bucket_violations": 0
+    },
+    {
+      "target_coverage": 0.9,
+      "empirical_coverage": 0.4667,
+      "mean_set_size": 2.233,
+      "abstain_rate": 0.0333,
+      "mean_q_hat": 1.0,
+      "illegal_bucket_violations": 0
+    },
+    {
+      "target_coverage": 0.95,
+      "empirical_coverage": 0.4667,
+      "mean_set_size": 2.233,
+      "abstain_rate": 0.0333,
+      "mean_q_hat": 1.0,
+      "illegal_bucket_violations": 0
+    }
+  ],
+  "reliability_bins": [
+    {
+      "bin": "0.0-0.2",
+      "mean_conf": 0.1,
+      "accuracy": null,
+      "count": 0
+    },
+    {
+      "bin": "0.2-0.4",
+      "mean_conf": 0.3272,
+      "accuracy": 0.125,
+      "count": 8
+    },
+    {
+      "bin": "0.4-0.6",
+      "mean_conf": 0.4968,
+      "accuracy": 0.3,
+      "count": 20
+    },
+    {
+      "bin": "0.6-0.8",
+      "mean_conf": 0.7506,
+      "accuracy": 0.0,
+      "count": 2
+    },
+    {
+      "bin": "0.8-1.0",
+      "mean_conf": 0.9,
+      "accuracy": null,
+      "count": 0
+    }
+  ],
+  "params_path": "models/conformal_params.json"
+}

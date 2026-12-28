@@ -67,6 +67,9 @@ class SplitConformalCalibrator:
             for b, p in bucket_probs.items()
             if (allowed_buckets is None or b in allowed_buckets)
         }
+        if allowed_buckets is not None:
+            for b in allowed_buckets:
+                filtered.setdefault(b, 0.0)
         if not filtered and allowed_buckets:
             return allowed_buckets[:1], self.q_hat, True
 

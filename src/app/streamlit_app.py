@@ -258,6 +258,21 @@ if run_btn:
                 st.write("**Verbatim Key Sentences from Document:**")
                 for s in report.key_sentences:
                     st.markdown(f"> {s}")
+            if report.zero_shot_bns_matches:
+                st.markdown("---")
+                src_tag = report.zero_shot_bns_matches[0].get("source", "bns_catalog")
+                st.write(f"**Zero-Shot BNS Definition Matches (`{src_tag}`, BM25):**")
+                zs_rows = [
+                    {
+                        "BNS Section": f"BNS {m['bns_section']}",
+                        "Title": m["title"],
+                        "IPC Equiv.": m.get("ipc_equivalent") or "—",
+                        "Score": f"{m['score']:.2f}",
+                        "Definition Snippet": m["snippet"],
+                    }
+                    for m in report.zero_shot_bns_matches
+                ]
+                st.table(zs_rows)
             if report.markdown_report:
                 st.download_button(
                     label="⬇️ Download Executive Brief (Markdown)",

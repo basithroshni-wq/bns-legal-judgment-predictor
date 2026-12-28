@@ -20,6 +20,7 @@ from src.stage4_prediction.summarizer import LegalSummarizer
 from src.stage4_prediction.neural_charge_head import NeuralChargeHead
 from src.stage4_prediction.conformal import SplitConformalCalibrator
 from src.stage4_prediction.counterfactual import CounterfactualEngine
+from src.stage4_prediction.bns_zero_shot import BNSZeroShotMatcher
 
 class LegalJudgementPredictorPipeline:
     """
@@ -56,6 +57,7 @@ class LegalJudgementPredictorPipeline:
         self.summarizer = LegalSummarizer()
         self.summary_llm_callable = summary_llm_callable
         self.neural_head = NeuralChargeHead(model_dir=neural_model_dir)
+        self.bns_zero_shot = BNSZeroShotMatcher(mapping_path=mapping_path)
         self.conformal = SplitConformalCalibrator(target_coverage=0.90)
         self.counterfactual_engine = CounterfactualEngine(
             aligner=self.aligner,
@@ -193,6 +195,9 @@ class LegalJudgementPredictorPipeline:
                 "sentence_bucket": out.get("imprisonment_bucket")
             })
 
+        # Zero-shot BNS provision transfer over official definitions (BM25 default, CPU-safe)
+        zero_shot_bns = self.bns_zero_shot.match(working_text, top_k=3)
+
         # Grounded Legal Summariser (verbatim extractive + optional audited LLM rewrite)
         summary_out = self.summarizer.summarize(
             fir_text=working_text,
@@ -234,6 +239,7 @@ class LegalJudgementPredictorPipeline:
             sentence_prediction_set=pred_set,
             conformal_coverage_target=self.conformal.target_coverage,
             what_if_counterfactuals=what_ifs,
+            zero_shot_bns_matches=zero_shot_bns,
             nearest_miss=nearest_miss,
             retrieved_precedents=retrieved_summary,
             extractor_used=extractor_used,

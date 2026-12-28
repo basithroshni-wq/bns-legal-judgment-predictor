@@ -116,6 +116,18 @@ def get_counterfactuals(request: FIRRequest):
     }
 
 
+@app.get("/api/bns-zero-shot")
+def bns_zero_shot(q: str, top_k: int = 3):
+    if not q.strip():
+        raise HTTPException(status_code=400, detail="Query text `q` cannot be empty.")
+    matches = pipeline.bns_zero_shot.match(q, top_k=max(1, min(10, top_k)))
+    return {
+        "source": pipeline.bns_zero_shot.source,
+        "catalog_size": len(pipeline.bns_zero_shot.entries),
+        "matches": matches,
+    }
+
+
 @app.get("/api/sections")
 def get_sections():
     sections = []
