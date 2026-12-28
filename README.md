@@ -36,11 +36,13 @@ Upload `notebooks/bns_legal_predictor_kaggle.ipynb` to Kaggle (**GPU T4 x2**, **
 git clone --depth 1 https://github.com/basithroshni-wq/bns-legal-judgment-predictor.git
 ```
 
-## Phase 1 Verified Benchmark (20 Detailed FIRs, 10-Case Base, Tesla T4 GPU)
+## Verified Phase 2 Ablation (Google Colab Tesla T4 GPU, 30-Case Base, 20 Detailed FIRs)
 
-| Extractor | Field Accuracy | In-Seed Hit | Statutory Violations | Temporal Leaks | Mean Latency |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| Offline Lexicon + Fuzzy + Lemma | **125/127 (98.4%)** | **12/12 (100%)** | **0/20 (0%)** | **0** | **58.7 ms** |
-| `Qwen2.5-3B-Instruct` (4-bit T4, `llm_only`) | 108/127 (85.0%) | 12/12 (100%) | **0/20 (0%)** | **0** | 21.39 s |
+| Configuration | Field Acc | In-Seed Hit | OOD Hit | Unconstrained Viol% | Constrained Viol% | Leaks | Abstain% | Span Ground% | Latency (ms) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `lexicon_graph_only` | 125/127 (98.4%) | 12/12 (100.0%) | 8/8 (100.0%) | 25.0% | **0.0%** | 0 | 60.0% | 100.0% | 54.9 |
+| `lexicon_hybrid_bm25_graph` | 125/127 (98.4%) | 12/12 (100.0%) | 8/8 (100.0%) | 15.0% | **0.0%** | 0 | 40.0% | 100.0% | 56.4 |
+| `llm_only_1shot (Qwen2.5-3B)` | 104/127 (81.9%) | 12/12 (100.0%) | 8/8 (100.0%) | 15.0% | **0.0%** | 0 | 60.0% | 97.8% | 14696.2 |
+| `hybrid_fusion (Qwen2.5-3B+Lex)` | 124/127 (97.6%) | 12/12 (100.0%) | 8/8 (100.0%) | 20.0% | **0.0%** | 0 | 40.0% | 98.6% | 57.9* |
 
-Phase 2 adds `hybrid` fusion mode, 1-shot verbatim span prompting, an expanded 30-case illustrative seed base, `scripts/import_corpus.py`, and `scripts/run_ablations.py`.
+*\*`hybrid_fusion` reused memoized `llm_only_1shot` generations during ablation (`~14.75 s` uncached end-to-end on T4 GPU).*
