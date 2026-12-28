@@ -1,7 +1,8 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, UploadFile, File, Form
 from pydantic import BaseModel
 from typing import Optional, Dict, Any, List
 from src.pipeline import LegalJudgementPredictorPipeline
+from src.core.document_reader import DocumentReader
 from src.core.schema import LegalIngredients, JudgmentPredictionReport
 
 app = FastAPI(
@@ -41,6 +42,22 @@ def predict_judgment(request: FIRRequest):
         top_k=request.top_k or 4
     )
     return report
+
+@app.post("/api/predict-pdf", response_model=JudgmentPredictionReport)
+async def predict_judgment_pdf(
+    file: UploadFile = File(...),
+    query_date: str = Form("2024-08-01"),
+    top_k: int = Form(4),
+):
+    if not file.filename or not file.filename.lower().endswith(".pdf"):
+        raise HTTPException(status_code=400, detail="Only PDF files are supported.")
+    data = await file.read()
+    try:
+        fir_text = DocumentReader.extract_text_from_pdf(data)
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail=f"Failed to extract text from PDF: {exc}")
+    return pipeline.predict(fir_text=fir_text, query_date=query_date, top_k=top_k)
+
 
 @app.get("/api/sections")
 def get_sections():

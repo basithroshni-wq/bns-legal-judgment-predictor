@@ -22,9 +22,15 @@ class LegalJudgementPredictorPipeline:
     Master 4-Stage End-to-End Pipeline for BNS-Aware, Statute-Constrained,
     and Explainable Legal Judgment Prediction for Indian Criminal Law.
     """
-    def __init__(self, mapping_path: Optional[str] = None, seed_cases_path: Optional[str] = None, llm_callable=None):
+    def __init__(
+        self,
+        mapping_path: Optional[str] = None,
+        seed_cases_path: Optional[str] = None,
+        llm_callable=None,
+        merge_strategy: str = "hybrid",
+    ):
         self.aligner = IPC_BNS_Aligner(mapping_path)
-        self.extractor = IngredientExtractor(llm_callable=llm_callable)
+        self.extractor = IngredientExtractor(llm_callable=llm_callable, merge_strategy=merge_strategy)
         self.validator = FactValidator()
         self.builder = GraphBuilder()
         self.case_base = CaseBaseLegalKG(seed_cases_path)

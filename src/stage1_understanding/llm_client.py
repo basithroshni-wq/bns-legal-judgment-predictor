@@ -18,18 +18,24 @@ Return ONLY a single valid JSON object with these exact keys:
 - "weapon_raw": exact weapon phrase from FIR or null
 - "injury_severity": one of ["fatal_brain_damage", "fatal_burns", "fatal_gunshot", "fatal_asphyxia", "fatal_poisoning", "fatal_trauma", "bone_fracture_grievous", "critical_penetrating", "burn_nonfatal", "minor_superficial", "none"]
 - "injury_raw": exact injury phrase from FIR or null
-- "death_caused": boolean (true or false)
+- "death_caused": boolean (true ONLY if victim died; false if victim survived or only received a death threat)
 - "victim_age": integer or null
-- "victim_gender": one of ["male", "female", "other", "unknown"]
-- "intent_premeditated": boolean (true or false)
-- "num_accused": integer (at least 1)
+- "victim_gender": one of ["male", "female", "other", "unknown"] (infer from name if clear, e.g. Ajay->male, Ananya->female)
+- "intent_premeditated": boolean (true or false; false for sudden quarrel, drunk/rash driving, or street brawl)
+- "num_accused": integer (at least 1; mob=6, gang=5)
 - "prior_convictions": integer (0 if unknown)
 - "plea_entered": one of ["guilty", "not_guilty"]
 - "delay_days": integer (0 if unknown)
-- "property_value": number (0.0 if none)
+- "property_value": number in INR (1 lakh = 100000, 1 crore = 10000000; 0.0 if none)
 - "intoxicated": boolean (true or false)
 - "offence_tags": array of applicable tags from ["fraud_deception", "forgery", "theft_snatching", "robbery_extortion", "trespass", "abduction_kidnapping", "dowry_cruelty", "sexual_assault", "criminal_intimidation", "defamation", "negligent_driving", "intoxication", "cyber_offence", "arson_fire"]
-- "evidence_spans": object mapping extracted field names (e.g. "weapon_type", "death_caused", "injury_severity", "intent_premeditated", "offence_tags") to short VERBATIM quotes copied from the FIR
+- "evidence_spans": object mapping field names to SHORT VERBATIM QUOTES copied word-for-word from the FIR (NEVER put "True", "False", "none", or enum names in evidence_spans!)
+
+Indian legal terms: farsa/kulhari=sharp_axe, katta/tamancha=firearm_pistol, sariya=iron_rod, danda/lathi=wooden_lathi, chhaku=knife, tezaab=acid, celphos=poison_toxic, dupatta=ligature.
+
+Example FIR: "Two men waited in ambush and shot Ramesh (35) with a desi katta; he survived surgery."
+Example JSON:
+{"weapon_type":"firearm_pistol","weapon_category":"firearm","weapon_raw":"desi katta","injury_severity":"critical_penetrating","injury_raw":null,"death_caused":false,"victim_age":35,"victim_gender":"male","intent_premeditated":true,"num_accused":2,"prior_convictions":0,"plea_entered":"not_guilty","delay_days":0,"property_value":0.0,"intoxicated":false,"offence_tags":[],"evidence_spans":{"weapon_type":"shot Ramesh (35) with a desi katta","death_caused":"he survived surgery","intent_premeditated":"waited in ambush"}}
 
 Output ONLY valid JSON, with no extra explanation."""
 
@@ -69,7 +75,7 @@ Output ONLY valid JSON, with no extra explanation."""
         model_id: str = "Qwen/Qwen2.5-1.5B-Instruct",
         device: Optional[str] = None,
         load_in_4bit: bool = True,
-        max_new_tokens: int = 300,
+        max_new_tokens: int = 450,
     ) -> Tuple[Optional[Callable[[str], Dict[str, Any]]], Dict[str, Any]]:
         """
         Safely loads an open-weight HuggingFace model directly in-process.

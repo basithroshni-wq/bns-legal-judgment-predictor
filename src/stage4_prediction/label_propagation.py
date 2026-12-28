@@ -17,9 +17,16 @@ class LabelPropagation:
         charge_votes: Dict[str, float] = defaultdict(float)
         sentence_votes: Dict[str, float] = defaultdict(float)
         fine_votes: Dict[str, float] = defaultdict(float)
-        total_weight = sum(score for _, score in top_precedents) or 1.0
 
-        for cid, score in top_precedents:
+        # Ignore weak filler neighbours forced in by top_k when a strong match dominates
+        top_sim = top_precedents[0][1] if top_precedents else 0.0
+        effective_precedents = [
+            (cid, score) for cid, score in top_precedents
+            if top_sim <= 0 or score >= 0.35 * top_sim
+        ] or top_precedents
+        total_weight = sum(score for _, score in effective_precedents) or 1.0
+
+        for cid, score in effective_precedents:
             outcome = self.case_base.reveal_outcome(cid)
             weight = score / total_weight
 

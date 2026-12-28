@@ -17,6 +17,7 @@ class FactValidator:
     def __init__(self, span_fuzzy_threshold: float = 0.80):
         self.span_fuzzy_threshold = span_fuzzy_threshold
         self.lexicon = load_legal_lexicon()
+        self.last_grounding_stats = {"verified": 0, "ungrounded": 0, "skipped_non_verbatim": 0}
 
     def _span_grounded(self, fir_text: str, span: str) -> bool:
         """Verifies a quoted span actually appears in the FIR text (substring or fuzzy window)."""
@@ -115,11 +116,27 @@ class FactValidator:
                     f"LEGAL_CORRECTION: Source explicitly mentions '{neg_prem[0]}'. Overrode premeditation to False."
                 )
 
-        # 4. Verify evidence span integrity for any remaining quoted LLM spans
+        # 4. Verify evidence span integrity for remaining quoted LLM spans
+        verified_cnt = 0
+        ungrounded_cnt = 0
+        skipped_cnt = 0
         for field, span in list(spans.items()):
             if field == "offence_tags":
                 continue
-            if field not in {"death_caused", "weapon_type"} and not self._span_grounded(fir_text, span):
-                audit_logs.append(f"SPAN_WARNING: Evidence span for '{field}' ('{span}') could not be verified verbatim in source FIR.")
+            s_clean = str(span or "").strip().lower()
+            if not s_clean or s_clean in {"true", "false", "none", "null"} or re.fullmatch(r"\d+(?:\.\d+)?", s_clean) or re.fullmatch(r"[a-z]+(?:_[a-z]+)+", s_clean):
+                skipped_cnt += 1
+                continue
+            if self._span_grounded(fir_text, span):
+                verified_cnt += 1
+            else:
+                ungrounded_cnt += 1
+                if field not in {"death_caused", "weapon_type"}:
+                    audit_logs.append(f"SPAN_WARNING: Evidence span for '{field}' ('{span}') could not be verified verbatim in source FIR.")
 
+        self.last_grounding_stats = {
+            "verified": verified_cnt,
+            "ungrounded": ungrounded_cnt,
+            "skipped_non_verbatim": skipped_cnt,
+        }
         return sanitized, audit_logs

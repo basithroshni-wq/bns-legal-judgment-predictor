@@ -158,11 +158,120 @@ class IngredientExtractor:
     or an upgraded offline lexicon + fuzzy + negation fallback engine.
     """
 
-    def __init__(self, llm_callable=None, lexicon_path: Optional[str] = None):
+    def __init__(self, llm_callable=None, lexicon_path: Optional[str] = None, merge_strategy: str = "hybrid"):
         self.llm_callable = llm_callable
+        self.merge_strategy = merge_strategy if merge_strategy in {"hybrid", "llm_only"} else "hybrid"
         self.lexicon = load_legal_lexicon(lexicon_path)
         self.last_source: str = "rule_based_offline"
         self.last_error: Optional[str] = None
+
+    @staticmethod
+    def _is_non_verbatim_span(span: Any) -> bool:
+        """Detects when a small LLM echoed a field value/enum instead of copying a FIR quote."""
+        if not isinstance(span, str):
+            return True
+        s = span.strip().lower()
+        if not s or s in {"true", "false", "none", "null", "n/a", "unknown"}:
+            return True
+        if re.fullmatch(r"\d+(?:\.\d+)?", s):
+            return True
+        if re.fullmatch(r"[a-z]+(?:_[a-z]+)+", s):
+            # e.g., 'fatal_brain_damage', 'bone_fracture_grievous', 'minor_superficial'
+            return True
+        return False
+
+    def _merge_lexicon_and_llm(self, lex_ing: LegalIngredients, llm_ing: LegalIngredients) -> LegalIngredients:
+        """
+        Deterministically merges high-precision offline lexicon extraction with open-weight LLM
+        extraction so each covers the other's blind spots:
+          - LLM fills proper-name gender, novel weapons, and unseen facts.
+          - Lexicon protects transliterated weapons ('farsa'), Indian currency math ('50 lakh'),
+            actor counts ('mob'/'gang'/'A1,A2'), negation/survival flags, and multi-label offence_tags.
+        """
+        # 1. Weapon: keep lexicon canonical match over LLM 'other'/'none'; adopt LLM when lexicon is 'none'
+        if lex_ing.weapon_type not in {"none", "other"}:
+            w_type, w_cat, w_raw = lex_ing.weapon_type, lex_ing.weapon_category, lex_ing.weapon_raw
+        elif llm_ing.weapon_type != "none":
+            w_type, w_cat, w_raw = llm_ing.weapon_type, llm_ing.weapon_category, llm_ing.weapon_raw
+        else:
+            w_type, w_cat, w_raw = "none", "none", None
+
+        # 2. Death & Injury: prefer lexicon when exact/negation match exists; keep LLM when lexicon is 'none'
+        if lex_ing.extraction_confidence.get("death_caused", 0.0) >= 0.90:
+            death_caused = lex_ing.death_caused
+        else:
+            death_caused = llm_ing.death_caused
+
+        if lex_ing.injury_severity != "none" and (
+            lex_ing.death_caused == death_caused
+            and lex_ing.extraction_confidence.get("injury_severity", 0.0) >= 0.80
+        ):
+            inj_sev, inj_raw = lex_ing.injury_severity, lex_ing.injury_raw
+        elif llm_ing.injury_severity != "none" and (
+            ("fatal" in llm_ing.injury_severity) == death_caused or not death_caused and "fatal" not in llm_ing.injury_severity
+        ):
+            inj_sev, inj_raw = llm_ing.injury_severity, llm_ing.injury_raw
+        else:
+            inj_sev, inj_raw = lex_ing.injury_severity, lex_ing.injury_raw
+
+        # 3. Intent: prefer lexicon high-confidence negative/positive cues (sudden quarrel, rash driving, ambush)
+        if lex_ing.extraction_confidence.get("intent_premeditated", 0.0) >= 0.90:
+            intent_premeditated = lex_ing.intent_premeditated
+        elif llm_ing.intent_premeditated != lex_ing.intent_premeditated and lex_ing.extraction_confidence.get("intent_premeditated", 0.0) < 0.70:
+            intent_premeditated = llm_ing.intent_premeditated
+        else:
+            intent_premeditated = lex_ing.intent_premeditated
+
+        # 4. Victim gender & age: LLM excels at proper names ('Ajay Verma', 'Ananya')
+        victim_gender = lex_ing.victim_gender if lex_ing.victim_gender != "unknown" else llm_ing.victim_gender
+        victim_age = lex_ing.victim_age if lex_ing.victim_age is not None else llm_ing.victim_age
+
+        # 5. Numeric counts & Indian currency math
+        num_accused = lex_ing.num_accused if lex_ing.num_accused > 1 else max(lex_ing.num_accused, llm_ing.num_accused)
+        prior_convictions = max(lex_ing.prior_convictions, llm_ing.prior_convictions)
+        delay_days = lex_ing.delay_days if lex_ing.delay_days > 0 else llm_ing.delay_days
+        property_value = lex_ing.property_value if lex_ing.property_value > 0 else llm_ing.property_value
+        plea_entered = "guilty" if (lex_ing.plea_entered == "guilty" or llm_ing.plea_entered == "guilty") else "not_guilty"
+
+        # 6. Multi-label offence tags: union for maximum recall
+        merged_tags = list(lex_ing.offence_tags)
+        for t in llm_ing.offence_tags:
+            if t not in merged_tags:
+                merged_tags.append(t)
+        intoxicated = lex_ing.intoxicated or llm_ing.intoxicated or ("intoxication" in merged_tags)
+        if intoxicated and "intoxication" not in merged_tags:
+            merged_tags.append("intoxication")
+
+        # 7. Evidence spans: prefer verbatim lexicon spans over non-verbatim LLM echoes
+        merged_spans = dict(lex_ing.evidence_spans)
+        for k, v in llm_ing.evidence_spans.items():
+            if not self._is_non_verbatim_span(v):
+                if k not in merged_spans:
+                    merged_spans[k] = v
+
+        merged_conf = dict(lex_ing.extraction_confidence)
+        merged_conf["fusion_mode"] = 1.0
+
+        return LegalIngredients(
+            weapon_type=w_type,
+            weapon_category=w_cat,
+            weapon_raw=w_raw,
+            injury_severity=inj_sev,
+            injury_raw=inj_raw,
+            death_caused=death_caused,
+            victim_age=victim_age,
+            victim_gender=victim_gender,
+            intent_premeditated=intent_premeditated,
+            num_accused=num_accused,
+            prior_convictions=prior_convictions,
+            plea_entered=plea_entered,
+            delay_days=delay_days,
+            property_value=property_value,
+            intoxicated=intoxicated,
+            offence_tags=merged_tags,
+            evidence_spans=merged_spans,
+            extraction_confidence=merged_conf,
+        )
 
     @staticmethod
     def _coerce_bool(val: Any, default: bool = False) -> bool:
@@ -365,7 +474,8 @@ class IngredientExtractor:
     def extract(self, fir_text: str) -> LegalIngredients:
         """
         Extracts structured crime attributes from raw FIR narrative.
-        Falls back gracefully to the lexicon-grounded offline extractor if the LLM fails.
+        In `hybrid` mode (default when an LLM is attached), fuses offline lexicon extraction
+        with the LLM output. Falls back gracefully to offline lexicon if the LLM fails.
         """
         self.last_error = None
         if self.llm_callable:
@@ -374,8 +484,13 @@ class IngredientExtractor:
                 if isinstance(raw_json, str):
                     raw_json = LLMProvider.extract_json_from_text(raw_json)
                 if isinstance(raw_json, dict) and raw_json:
+                    llm_ing = self._sanitize_llm_dict(raw_json)
+                    if self.merge_strategy == "hybrid":
+                        lex_ing = self._rule_based_extract(fir_text)
+                        self.last_source = "hybrid_llm_lexicon"
+                        return self._merge_lexicon_and_llm(lex_ing, llm_ing)
                     self.last_source = "llm"
-                    return self._sanitize_llm_dict(raw_json)
+                    return llm_ing
                 self.last_error = "LLM returned empty or unparseable JSON; used offline lexicon fallback."
             except Exception as e:
                 self.last_error = f"LLM extraction failed ({e}); used offline lexicon fallback."

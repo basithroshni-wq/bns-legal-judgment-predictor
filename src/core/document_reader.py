@@ -24,9 +24,12 @@ class DocumentReader:
         extracted_pages = []
         fitz_error = None
 
-        # 1. Try PyMuPDF (fitz) first (fastest and cleanest)
+        # 1. Try PyMuPDF first (fastest and cleanest; prefer modern `pymupdf` over deprecated `fitz`)
         try:
-            import fitz
+            try:
+                import pymupdf as fitz
+            except ImportError:
+                import fitz
             if raw_bytes is not None:
                 doc = fitz.open(stream=raw_bytes, filetype="pdf")
             else:

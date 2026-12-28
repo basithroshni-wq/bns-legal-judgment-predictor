@@ -1,5 +1,8 @@
 import pytest
-import fitz
+try:
+    import pymupdf as fitz
+except ImportError:
+    import fitz
 from src.pipeline import LegalJudgementPredictorPipeline
 from src.core.document_reader import DocumentReader
 from src.stage1_understanding.extractor import IngredientExtractor
@@ -49,7 +52,7 @@ def test_extractor_sanitizes_messy_llm_types():
             "property_value": None,
         }
 
-    ext = IngredientExtractor(llm_callable=messy_llm)
+    ext = IngredientExtractor(llm_callable=messy_llm, merge_strategy="llm_only")
     ing = ext.extract("Accused shot victim with pistol.")
     assert ext.last_source == "llm"
     assert ing.weapon_type == "firearm_pistol"
