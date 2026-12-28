@@ -222,7 +222,11 @@ if run_btn:
             st.caption(f"IPC Equivalents: {', '.join(report.ipc_charges[:2])}")
         with c2:
             st.metric("Imprisonment Bucket", report.imprisonment_bucket.upper())
-            st.caption(report.imprisonment_years_range)
+            if report.sentence_prediction_set:
+                cov = int((report.conformal_coverage_target or 0.90) * 100)
+                st.caption(f"{cov}% Conformal Set: {', '.join(b.upper() for b in report.sentence_prediction_set)}")
+            else:
+                st.caption(report.imprisonment_years_range)
         with c3:
             st.metric("Fine Range", report.fine_bucket.replace('_', ' ').title())
             st.caption(f"Court: {report.court_tier} | {'Bailable' if report.bailable else 'Non-Bailable'}")
@@ -280,6 +284,22 @@ if run_btn:
                 st.table(diff_rows)
             else:
                 st.write("No conflicting nearest-miss was detected within the similarity boundary; precedent consensus is uniform.")
+
+            if report.what_if_counterfactuals:
+                st.markdown("---")
+                st.subheader("What-If Factor-Flip Counterfactuals")
+                st.caption("Single-factor perturbations re-run through the graph + statute masker (0% illegal outcomes).")
+                wf_rows = [
+                    {
+                        "Factor": wf["factor"].replace("_", " ").title(),
+                        "Perturbation": wf["change_description"],
+                        "Original IPC": ", ".join(wf["original_ipc"]),
+                        "New IPC / BNS": f"{', '.join(wf['counterfactual_ipc'])} / {', '.join(wf['counterfactual_bns'])}",
+                        "Sentence Shift": f"{wf['original_bucket'].upper()} → {wf['counterfactual_bucket'].upper()}",
+                    }
+                    for wf in report.what_if_counterfactuals
+                ]
+                st.table(wf_rows)
 
         with tab2:
             st.subheader("Top Retrieved Precedents (Fused PPR + WL Kernel + Optimal Transport + BM25)")

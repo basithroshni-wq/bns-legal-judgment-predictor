@@ -18,6 +18,8 @@ from src.stage4_prediction.nearest_miss import NearestMissFinder
 from src.stage4_prediction.confidence_gate import ConfidenceGate
 from src.stage4_prediction.summarizer import LegalSummarizer
 from src.stage4_prediction.neural_charge_head import NeuralChargeHead
+from src.stage4_prediction.conformal import SplitConformalCalibrator
+from src.stage4_prediction.counterfactual import CounterfactualEngine
 
 class LegalJudgementPredictorPipeline:
     """
@@ -54,6 +56,17 @@ class LegalJudgementPredictorPipeline:
         self.summarizer = LegalSummarizer()
         self.summary_llm_callable = summary_llm_callable
         self.neural_head = NeuralChargeHead(model_dir=neural_model_dir)
+        self.conformal = SplitConformalCalibrator(target_coverage=0.90)
+        self.counterfactual_engine = CounterfactualEngine(
+            aligner=self.aligner,
+            builder=self.builder,
+            ppr=self.ppr,
+            wl_kernel=self.wl_kernel,
+            ot=self.ot,
+            fusion=self.fusion,
+            label_prop=self.label_prop,
+            masker=self.masker,
+        )
 
     def predict_from_pdf(
         self,
@@ -135,15 +148,34 @@ class LegalJudgementPredictorPipeline:
         # Enforce hard statutory bounds (0% violations)
         statute_result = self.masker.mask_and_constrain(pred_ipc, raw_sentence_bucket)
 
+        # Split Conformal Prediction Set (strictly clipped to statutory allowed buckets)
+        sentence_dist = raw_propagation.get("sentence_distribution", {})
+        pred_set, _q_hat, conf_abstain = self.conformal.predict_set(
+            sentence_dist, allowed_buckets=statute_result["allowed_buckets"]
+        )
+
         # Check confidence gate using uninflated raw multi-signal similarities
         conf_score, abstain, abstain_reason = self.confidence_gate.evaluate(
             calibrated_ranked, raw_propagation["charge_distribution"]
         )
+        if conf_abstain and not abstain:
+            abstain = True
+            abstain_reason = (
+                f"Conformal prediction set is wide ({pred_set}; target "
+                f"{int(self.conformal.target_coverage*100)}% coverage). Needs human review."
+            )
 
-        # Nearest-miss counterfactual explanation
+        # Nearest-miss historical precedent + single-factor "What-If" counterfactuals
         primary_charge = pred_ipc[0] if pred_ipc else "302"
         nearest_miss = self.nearest_miss_finder.find_nearest_miss(
             sanitized_ingredients, calibrated_ranked, primary_charge
+        )
+        what_ifs = self.counterfactual_engine.generate(
+            base_ingredients=sanitized_ingredients,
+            base_ipc=pred_ipc,
+            base_bucket=statute_result["final_imprisonment_bucket"],
+            admissible_precedents=admissible_precedents,
+            top_k=top_k,
         )
 
         # Formulate Precedent Summary List
@@ -199,6 +231,9 @@ class LegalJudgementPredictorPipeline:
             summary_mode=summary_out["summary_mode"],
             summary_audit_logs=summary_out["summary_audit_logs"],
             verdict_text_stripped=verdict_stripped,
+            sentence_prediction_set=pred_set,
+            conformal_coverage_target=self.conformal.target_coverage,
+            what_if_counterfactuals=what_ifs,
             nearest_miss=nearest_miss,
             retrieved_precedents=retrieved_summary,
             extractor_used=extractor_used,

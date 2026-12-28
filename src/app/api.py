@@ -96,6 +96,26 @@ def summarize_case(request: FIRRequest):
     }
 
 
+@app.post("/api/counterfactuals")
+def get_counterfactuals(request: FIRRequest):
+    if not request.fir_text.strip():
+        raise HTTPException(status_code=400, detail="FIR text cannot be empty.")
+    report = pipeline.predict(
+        fir_text=request.fir_text,
+        query_date=request.query_date or "2024-08-01",
+        user_ingredients=request.custom_ingredients,
+        top_k=request.top_k or 4,
+    )
+    return {
+        "ipc_charges": report.ipc_charges,
+        "bns_charges": report.bns_charges,
+        "imprisonment_bucket": report.imprisonment_bucket,
+        "sentence_prediction_set": report.sentence_prediction_set,
+        "what_if_counterfactuals": report.what_if_counterfactuals,
+        "nearest_miss": report.nearest_miss.model_dump() if report.nearest_miss else None,
+    }
+
+
 @app.get("/api/sections")
 def get_sections():
     sections = []

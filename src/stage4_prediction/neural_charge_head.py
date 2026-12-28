@@ -33,6 +33,10 @@ class NeuralChargeHead:
 
             with open(meta_path, "r", encoding="utf-8") as f:
                 self.labels = json.load(f)
+            thr_path = os.path.join(self.model_dir, "threshold.json")
+            if os.path.exists(thr_path):
+                with open(thr_path, "r", encoding="utf-8") as f:
+                    self.threshold = float(json.load(f).get("threshold", self.threshold))
             self._tokenizer = AutoTokenizer.from_pretrained(self.model_dir)
             self._model = AutoModelForSequenceClassification.from_pretrained(self.model_dir)
             self._device = "cuda" if torch.cuda.is_available() else "cpu"

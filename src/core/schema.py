@@ -82,6 +82,9 @@ class JudgmentPredictionReport(BaseModel):
     summary_mode: str = "extractive_offline"
     summary_audit_logs: List[str] = Field(default_factory=list)
     verdict_text_stripped: bool = False
+    sentence_prediction_set: List[str] = Field(default_factory=list)
+    conformal_coverage_target: Optional[float] = None
+    what_if_counterfactuals: List[Dict[str, Any]] = Field(default_factory=list)
     nearest_miss: Optional[NearestMissReport] = None
     retrieved_precedents: List[Dict[str, Any]] = []
     extractor_used: str = "rule_based_offline"
