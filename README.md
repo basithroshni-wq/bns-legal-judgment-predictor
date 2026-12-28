@@ -36,13 +36,20 @@ Upload `notebooks/bns_legal_predictor_kaggle.ipynb` to Kaggle (**GPU T4 x2**, **
 git clone --depth 1 https://github.com/basithroshni-wq/bns-legal-judgment-predictor.git
 ```
 
-## Verified Phase 2 Ablation (Google Colab Tesla T4 GPU, 30-Case Base, 20 Detailed FIRs)
+## Verified Phases 1–3 Ablation (Google Colab Tesla T4 GPU, 30-Case Base, 20 Detailed FIRs)
 
 | Configuration | Field Acc | In-Seed Hit | OOD Hit | Unconstrained Viol% | Constrained Viol% | Leaks | Abstain% | Span Ground% | Latency (ms) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `lexicon_graph_only` | 125/127 (98.4%) | 12/12 (100.0%) | 8/8 (100.0%) | 25.0% | **0.0%** | 0 | 60.0% | 100.0% | 54.9 |
-| `lexicon_hybrid_bm25_graph` | 125/127 (98.4%) | 12/12 (100.0%) | 8/8 (100.0%) | 15.0% | **0.0%** | 0 | 40.0% | 100.0% | 56.4 |
+| `lexicon_graph_only` | 125/127 (98.4%) | 12/12 (100.0%) | 8/8 (100.0%) | 25.0% | **0.0%** | 0 | 60.0% | **100.0%** | 54.9 |
+| `lexicon_hybrid_bm25_graph` | 125/127 (98.4%) | 12/12 (100.0%) | 8/8 (100.0%) | 15.0% | **0.0%** | 0 | **40.0%** | **100.0%** | 56.4 |
+| `llm_only (Nyaya-1.5B)` | 94/127 (74.0%) | 12/12 (100.0%) | 8/8 (100.0%) | 20.0% | **0.0%** | 0 | 70.0% | 37.0% | 12381.0 |
+| `hybrid_fusion (Nyaya-1.5B+Lex)` | **125/127 (98.4%)** | 12/12 (100.0%) | 8/8 (100.0%) | 15.0% | **0.0%** | 0 | **40.0%** | 70.2% | 67.0* |
 | `llm_only_1shot (Qwen2.5-3B)` | 104/127 (81.9%) | 12/12 (100.0%) | 8/8 (100.0%) | 15.0% | **0.0%** | 0 | 60.0% | 97.8% | 14696.2 |
-| `hybrid_fusion (Qwen2.5-3B+Lex)` | 124/127 (97.6%) | 12/12 (100.0%) | 8/8 (100.0%) | 20.0% | **0.0%** | 0 | 40.0% | 98.6% | 57.9* |
+| `hybrid_fusion (Qwen2.5-3B+Lex)` | 124/127 (97.6%) | 12/12 (100.0%) | 8/8 (100.0%) | 20.0% | **0.0%** | 0 | **40.0%** | 98.6% | 57.9* |
 
-*\*`hybrid_fusion` reused memoized `llm_only_1shot` generations during ablation (`~14.75 s` uncached end-to-end on T4 GPU).*
+*\*`hybrid_fusion` reused memoized LLM generations during ablation (`~12.4 s` uncached for Nyaya-1.5B, `~14.75 s` uncached for Qwen2.5-3B on T4 GPU).*
+
+### Verified Open-Source Datasets & Pretrained Weights
+- **Ungated (Zero Token):** `Yashaswat/Indian-Legal-Text-ABS` (`IN-Abs`: 3,599/900/100 SC judgments), `navaneeth005/BNS_definitions` (358 sections), `GSMS-B/indian-law-ipc-to-bns-ipc-bns` (569 rows), `ninadn/indian-legal`.
+- **Gated (Requires HF Token):** `Exploration-Lab/IL-TUR` (`ILSI`/`ILDC`), `opennyaiorg/InRhetoricalRoles`.
+- **Direct Pretrained Weights:** `law-ai/InLegalBERT`, `NamanAnand66/Nyaya-1.5B`, `nsi319/legal-led-base-16384`.

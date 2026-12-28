@@ -21,7 +21,14 @@ def download_ilsi(out_dir: str, max_samples: int) -> None:
     from datasets import load_dataset
 
     print("Downloading Exploration-Lab/IL-TUR (lsi / ILSI)...", flush=True)
-    ds = load_dataset("Exploration-Lab/IL-TUR", "lsi")
+    try:
+        ds = load_dataset("Exploration-Lab/IL-TUR", "lsi")
+    except Exception as exc:
+        print(
+            f"  Skipped IL-TUR (gated dataset on HuggingFace; requires HF_TOKEN login): {exc}",
+            flush=True,
+        )
+        return
     for split in ds.keys():
         rows = []
         subset = ds[split].select(range(min(len(ds[split]), max_samples)))
