@@ -51,5 +51,14 @@ git clone --depth 1 https://github.com/basithroshni-wq/bns-legal-judgment-predic
 
 ### Verified Open-Source Datasets & Pretrained Weights
 - **Ungated (Zero Token):** `Yashaswat/Indian-Legal-Text-ABS` (`IN-Abs`: 3,599/900/100 SC judgments), `navaneeth005/BNS_definitions` (358 sections), `GSMS-B/indian-law-ipc-to-bns-ipc-bns` (569 rows), `ninadn/indian-legal`.
-- **Gated (Requires HF Token):** `Exploration-Lab/IL-TUR` (`ILSI`/`ILDC`), `opennyaiorg/InRhetoricalRoles`.
+- **Gated (Requires `HF_TOKEN` in Colab Secrets / env):** `Exploration-Lab/IL-TUR` (`lsi` 66.1k rows, `cjpe` 42.5k, `summ` 7.13k, `bail` 354k), `opennyaiorg/InRhetoricalRoles`.
 - **Direct Pretrained Weights:** `law-ai/InLegalBERT`, `NamanAnand66/Nyaya-1.5B`, `nsi319/legal-led-base-16384`.
+
+## Verified Phase 4 `IN-Abs` Summariser ROUGE Benchmark (25 Real Indian SC Judgments)
+
+| Model | ROUGE-1 | ROUGE-2 | ROUGE-L | Compression% | Mean Latency (ms) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `LegalSummarizer (extractive, k=6)` | **35.25** | **9.10** | **17.68** | 11.8% | **208.9** |
+| `zero-shot nsi319/legal-led-base-16384` | 22.20 | 4.87 | 14.17 | 4.9% | 3419.9 |
+
+Phase 4 also adds **Split Conformal Prediction** (`SplitConformalCalibrator`, 90% target coverage, statute-clipped sets), a **Factor-Flip `"What-If"` Counterfactual Engine** (`POST /api/counterfactuals`), and class-balanced `weighted_bce` + threshold-tuned `InLegalBERT` training (`34/34` pytest passing).
