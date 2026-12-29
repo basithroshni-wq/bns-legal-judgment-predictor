@@ -677,5 +677,70 @@
     "bailable": false,
     "court_tier": "Sessions",
     "community_service": false
+  },
+  {
+    "ipc": "435",
+    "bns": "326(f)",
+    "title": "Mischief by fire or explosive substance with intent to cause damage",
+    "category": "Property",
+    "min_years": 0,
+    "max_years": 7,
+    "fine_allowed": true,
+    "cognizable": true,
+    "bailable": true,
+    "court_tier": "Magistrate",
+    "community_service": false
+  },
+  {
+    "ipc": "279",
+    "bns": "281",
+    "title": "Rash driving or riding on a public way",
+    "category": "Public",
+    "min_years": 0,
+    "max_years": 1,
+    "fine_allowed": true,
+    "cognizable": true,
+    "bailable": true,
+    "court_tier": "Magistrate",
+    "community_service": false
+  },
+  {
+    "ipc": "337",
+    "bns": "125(a)",
+    "title": "Causing hurt by act endangering life or personal safety",
+    "category": "Body",
+    "min_years": 0,
+    "max_years": 1,
+    "fine_allowed": true,
+    "cognizable": true,
+    "bailable": true,
+    "court_tier": "Magistrate",
+    "community_service": false
+  },
+  {
+    "ipc": "338",
+    "bns": "125(b)",
+    "title": "Causing grievous hurt by act endangering life or personal safety",
+    "category": "Body",
+    "min_years": 0,
+    "max_years": 3,
+    "fine_allowed": true,
+    "cognizable": true,
+    "bailable": true,
+    "court_tier": "Magistrate",
+    "community_service": false
+  },
+  {
+    "ipc": "306",
+    "bns": "108",
+    "title": "Abetment of suicide",
+    "category": "Body",
+    "min_years": 0,
+    "max_years": 10,
+    "fine_allowed": true,
+    "cognizable": true,
+    "bailable": false,
+    "court_tier": "Sessions",
+    "community_service": false
   }
 ]

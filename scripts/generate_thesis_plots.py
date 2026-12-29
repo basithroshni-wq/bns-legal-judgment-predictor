@@ -244,6 +244,46 @@ def plot_rouge(plt, results_dir: str, out_dir: str) -> bool:
     return True
 
 
+def plot_conformal_before_after(plt, results_dir: str, out_dir: str) -> bool:
+    uncal_path = os.path.join(results_dir, "conformal_iltur_calibration.json")
+    cal_path = os.path.join(results_dir, "conformal_iltur_calibrated.json")
+    if not (os.path.exists(uncal_path) and os.path.exists(cal_path)):
+        return False
+    with open(uncal_path, "r", encoding="utf-8") as f:
+        uncal = json.load(f)
+    with open(cal_path, "r", encoding="utf-8") as f:
+        cal = json.load(f)
+
+    fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.4))
+    u_t = [r["target_coverage"] * 100 for r in uncal["coverage_curve"]]
+    c_t = [r["target_coverage"] * 100 for r in cal["coverage_curve"]]
+    u_sz = [r["mean_set_size"] for r in uncal["coverage_curve"]]
+    c_sz = [r["mean_set_size"] for r in cal["coverage_curve"]]
+
+    axes[0].plot(u_t, u_sz, "--o", color="#d62728", label=f"Uncalibrated (ECE={uncal.get('ece_10bin', 0):.3f})")
+    axes[0].plot(c_t, c_sz, "-s", color="#2ca02c", linewidth=2.2, label=f"Temp-Scaled T={cal.get('temperature', 1):.2f} (ECE={cal.get('ece_10bin', 0):.3f})")
+    axes[0].set_title("Conformal Mean Set Size (Before vs. After Temp Scaling)")
+    axes[0].set_xlabel("Nominal Target Coverage (%)")
+    axes[0].set_ylabel("Mean Set Size (of 100 statutes)")
+    axes[0].legend(fontsize=8.5)
+
+    axes[1].plot([0, 1], [0, 1], "--", color="#7f8c8d", label="Ideal")
+    for lbl, obj, col in [("Uncalibrated", uncal, "#d62728"), ("Temp-Scaled", cal, "#2ca02c")]:
+        vb = [b for b in obj["reliability_bins"] if b["count"] > 0 and b["accuracy"] is not None]
+        axes[1].plot([b["mean_conf"] for b in vb], [b["accuracy"] for b in vb], "-o", color=col, label=f"{lbl} (ECE={obj.get('ece_10bin', 0):.3f})")
+    axes[1].set_title("Reliability Curve (IL-TUR lsi_test, n=13,019)")
+    axes[1].set_xlabel("Top-1 Confidence")
+    axes[1].set_ylabel("Empirical Accuracy")
+    axes[1].set_xlim(0, 1.02)
+    axes[1].set_ylim(0, 1.02)
+    axes[1].legend(fontsize=8.5)
+
+    fig.tight_layout()
+    fig.savefig(os.path.join(out_dir, "conformal_before_after_temp.png"), dpi=300, bbox_inches="tight")
+    plt.close(fig)
+    return True
+
+
 def main():
     base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     results_dir = os.path.join(base_dir, "results")
@@ -256,6 +296,7 @@ def main():
         ("inlegalbert_training_curve.png", plot_inlegalbert),
         ("ablation_comparison.png", plot_ablation),
         ("conformal_coverage_ece.png", plot_conformal),
+        ("conformal_before_after_temp.png", plot_conformal_before_after),
         ("summarizer_rouge.png", plot_rouge),
     ]:
         ok = fn(plt, results_dir, out_dir)
