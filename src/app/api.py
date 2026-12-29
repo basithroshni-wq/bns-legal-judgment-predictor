@@ -21,7 +21,20 @@ class FIRRequest(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"status": "healthy", "service": "bns_legal_predictor", "sections_loaded": len(pipeline.aligner.by_ipc)}
+    return {
+        "status": "healthy",
+        "service": "bns_legal_predictor",
+        "sections_loaded": len(pipeline.aligner.by_ipc),
+        "precedents_loaded": len(pipeline.case_base.raw_cases),
+        "inlegalbert_active": pipeline.neural_head.available,
+        "inlegalbert_threshold": pipeline.neural_head.threshold,
+        "inlegalbert_temperature": pipeline.neural_head.temperature,
+        "decoded_ipc_count": len(pipeline.neural_head.label_map_ipc),
+        "bns_zero_shot_source": pipeline.bns_zero_shot.source,
+        "bns_zero_shot_count": len(pipeline.bns_zero_shot.entries),
+        "conformal_calibrated": pipeline.conformal.is_calibrated,
+        "conformal_target": pipeline.conformal.target_coverage,
+    }
 
 @app.post("/api/extract", response_model=LegalIngredients)
 def extract_facts(request: FIRRequest):

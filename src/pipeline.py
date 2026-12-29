@@ -141,10 +141,19 @@ class LegalJudgementPredictorPipeline:
         raw_sentence_bucket = raw_propagation["sentence_bucket"]
 
         # Optional fine-tuned InLegalBERT fusion (only active when weights exist)
+        neural_charge_list: List[Dict[str, Any]] = []
         if self.neural_head.available:
-            neural_preds = self.neural_head.predict_charges(working_text, top_k=3)
+            neural_preds = self.neural_head.predict_charges(working_text, top_k=5)
             for sec, prob in neural_preds:
-                if prob >= 0.60 and sec not in pred_ipc and self.aligner.get_by_ipc(sec):
+                stat = self.aligner.get_by_ipc(sec)
+                neural_charge_list.append({
+                    "ipc": sec,
+                    "bns": stat.bns if stat else None,
+                    "title": stat.title if stat else None,
+                    "probability": round(float(prob), 4),
+                    "fused": bool(prob >= self.neural_head.threshold and stat is not None),
+                })
+                if prob >= self.neural_head.threshold and sec not in pred_ipc and stat is not None:
                     pred_ipc.append(sec)
 
         # Enforce hard statutory bounds (0% violations)
@@ -196,7 +205,16 @@ class LegalJudgementPredictorPipeline:
             })
 
         # Zero-shot BNS provision transfer over official definitions (BM25 default, CPU-safe)
-        zero_shot_bns = self.bns_zero_shot.match(working_text, top_k=3)
+        zs_cues = [working_text]
+        if sanitized_ingredients.death_caused:
+            zs_cues.append("murder murder" if sanitized_ingredients.intent_premeditated else "culpable homicide")
+        if sanitized_ingredients.weapon_category == "vehicle":
+            zs_cues.append("rash negligent driving vehicle")
+        if sanitized_ingredients.weapon_category == "firearm" and not sanitized_ingredients.death_caused:
+            zs_cues.append("attempt murder shoots gun")
+        for tag in sanitized_ingredients.offence_tags:
+            zs_cues.append(tag.replace("_", " "))
+        zero_shot_bns = self.bns_zero_shot.match(" ".join(zs_cues), top_k=3)
 
         # Grounded Legal Summariser (verbatim extractive + optional audited LLM rewrite)
         summary_out = self.summarizer.summarize(
@@ -240,6 +258,7 @@ class LegalJudgementPredictorPipeline:
             conformal_coverage_target=self.conformal.target_coverage,
             what_if_counterfactuals=what_ifs,
             zero_shot_bns_matches=zero_shot_bns,
+            neural_charge_predictions=neural_charge_list,
             nearest_miss=nearest_miss,
             retrieved_precedents=retrieved_summary,
             extractor_used=extractor_used,

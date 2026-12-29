@@ -16,6 +16,19 @@ except ImportError:
 
 _SECTION_NUM_RE = re.compile(r"\b(\d+(?:\(\d+\))?[A-Z]?)\b")
 
+_STATUTORY_BOILERPLATE = {
+    "damage", "causing", "caused", "cause", "causes", "shall", "punished", "punishment",
+    "imprisonment", "liable", "fine", "term", "years", "year", "either", "description",
+    "extend", "less", "whoever", "person", "persons", "act", "acts", "any", "part", "parts",
+    "body", "such", "under", "section", "sub", "case", "cases", "means", "said", "time",
+    "may", "also", "not", "been", "being", "done", "field", "near", "immediate", "upon",
+    "life", "victim", "age", "certain", "saved",
+}
+
+
+def _filter_legal_tokens(text: str) -> List[str]:
+    return [t for t in tokenize_legal_text(text) if t not in _STATUTORY_BOILERPLATE]
+
 
 def _pick_first_str(record: Dict[str, Any], keys: List[str]) -> str:
     for k in keys:
@@ -168,7 +181,10 @@ class BNSZeroShotMatcher:
             self.source = "ipc_bns_mapping_fallback"
 
         self.entries = loaded
-        self._corpus_tokens = [tokenize_legal_text(e["full_text"]) for e in self.entries]
+        self._corpus_tokens = [
+            _filter_legal_tokens(f"{e['title']} {e['title']} {e['title']} {e['definition']}")
+            for e in self.entries
+        ]
         if RANK_BM25_AVAILABLE and len(self._corpus_tokens) >= 10:
             self._bm25 = BM25Okapi(self._corpus_tokens, k1=1.5, b=0.75)
 
@@ -248,7 +264,7 @@ class BNSZeroShotMatcher:
                 used_mode = "bm25_fallback"
 
         if raw_scores is None:
-            q_tokens = tokenize_legal_text(query_text)
+            q_tokens = _filter_legal_tokens(query_text)
             if not q_tokens:
                 return []
             if self._bm25 is not None:

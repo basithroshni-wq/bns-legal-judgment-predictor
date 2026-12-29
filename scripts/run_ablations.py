@@ -154,6 +154,7 @@ def main():
     parser.add_argument("--dataset", default="data/eval_firs_20.json")
     parser.add_argument("--out-dir", default="results")
     parser.add_argument("--with-llm", action="store_true", help="Include LLM-only and Hybrid LLM+Lexicon runs")
+    parser.add_argument("--with-neural", action="store_true", help="Include live InLegalBERT+Graph+BM25 row if weights exist")
     parser.add_argument("--model-id", default="Qwen/Qwen2.5-3B-Instruct")
     args = parser.parse_args()
 
@@ -164,8 +165,17 @@ def main():
 
     print(f"Running ablations on {len(cases)} FIRs from {args.dataset}...")
     offline_pipe = LegalJudgementPredictorPipeline()
+    orig_neural_avail = offline_pipe.neural_head.available
+    offline_pipe.neural_head.available = False
     rows.append(evaluate_config("lexicon_graph_only", cases, offline_pipe, use_bm25=False))
     rows.append(evaluate_config("lexicon_hybrid_bm25_graph", cases, offline_pipe, use_bm25=True))
+    offline_pipe.neural_head.available = orig_neural_avail
+
+    if args.with_neural:
+        if offline_pipe.neural_head.available:
+            rows.append(evaluate_config("neuro_symbolic_full (InLegalBERT+Graph+BM25+Mask)", cases, offline_pipe, use_bm25=True))
+        else:
+            print("Skipping --with-neural: models/inlegalbert_charges weights not found or torch unavailable.")
 
     if args.with_llm:
         print(f"Loading {args.model_id} (4-bit if CUDA available)...", flush=True)

@@ -118,9 +118,24 @@ else:
 
 st.sidebar.markdown("---")
 st.sidebar.subheader("System Metadata")
+neural_status = (
+    f"ACTIVE (`thr={pipeline.neural_head.threshold:.2f}`, `T={pipeline.neural_head.temperature:.2f}`, "
+    f"`{len(pipeline.neural_head.label_map_ipc)}` IPC decoded)"
+    if pipeline.neural_head.available
+    else "Inactive *(drop Drive weights into `models/inlegalbert_charges/`)*"
+)
+bns_zs_status = f"{len(pipeline.bns_zero_shot.entries)} provisions (`{pipeline.bns_zero_shot.source}`)"
+conf_status = (
+    f"Calibrated (`q_hat={pipeline.conformal.q_hat:.3f}`, {int(pipeline.conformal.target_coverage*100)}%)"
+    if pipeline.conformal.is_calibrated
+    else "Default prior"
+)
 st.sidebar.info(
     f"📘 **Statute Nodes:** {len(pipeline.aligner.by_ipc)} IPC & BNS sections\n\n"
     f"🏛️ **Case-Base:** {len(pipeline.case_base.raw_cases)} Masked Precedents\n\n"
+    f"🧠 **InLegalBERT:** {neural_status}\n\n"
+    f"🆕 **BNS Zero-Shot:** {bns_zs_status}\n\n"
+    f"📏 **Conformal:** {conf_status}\n\n"
     f"🔍 **Retrieval:** PPR + WL Kernel + Optimal Transport + BM25 *(No Cosine)*\n\n"
     f"🛡️ **Statute Compliance:** 100% Guaranteed"
 )
@@ -258,6 +273,20 @@ if run_btn:
                 st.write("**Verbatim Key Sentences from Document:**")
                 for s in report.key_sentences:
                     st.markdown(f"> {s}")
+            if report.neural_charge_predictions:
+                st.markdown("---")
+                st.write("**Fine-Tuned `InLegalBERT` Neural Charge Head (Decoded IPC → BNS):**")
+                nc_rows = [
+                    {
+                        "IPC": f"IPC {m['ipc']}",
+                        "BNS Equiv.": f"BNS {m['bns']}" if m.get("bns") else "—",
+                        "Title": m.get("title") or "—",
+                        "Prob.": f"{m['probability']*100:.1f}%",
+                        "Fused into Report": "Yes" if m.get("fused") else "Below thr / unmapped",
+                    }
+                    for m in report.neural_charge_predictions
+                ]
+                st.table(nc_rows)
             if report.zero_shot_bns_matches:
                 st.markdown("---")
                 src_tag = report.zero_shot_bns_matches[0].get("source", "bns_catalog")

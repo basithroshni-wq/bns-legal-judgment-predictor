@@ -86,6 +86,7 @@ class JudgmentPredictionReport(BaseModel):
     conformal_coverage_target: Optional[float] = None
     what_if_counterfactuals: List[Dict[str, Any]] = Field(default_factory=list)
     zero_shot_bns_matches: List[Dict[str, Any]] = Field(default_factory=list)
+    neural_charge_predictions: List[Dict[str, Any]] = Field(default_factory=list)
     nearest_miss: Optional[NearestMissReport] = None
     retrieved_precedents: List[Dict[str, Any]] = []
     extractor_used: str = "rule_based_offline"
