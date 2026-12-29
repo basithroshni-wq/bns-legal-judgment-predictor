@@ -57,7 +57,7 @@
       "category": "vehicle",
       "terms": [
         "car", "truck", "bus", "suv", "lorry", "tractor", "tempo", "auto", "autorickshaw",
-        "motorcycle", "motorbike", "bike", "scooter", "scooty", "vehicle", "van", "jeep",
+        "motorcycle", "motorbike", "motorcyclist", "bike", "biker", "scooter", "scooty", "vehicle", "van", "jeep",
         "rash driving", "hit and run", "hit-and-run", "ran over", "run over", "mowed down"
       ]
     },
@@ -98,7 +98,8 @@
     "suffocated", "hanged", "hung to death", "poisoned to death", "drowned",
     "done to death", "beaten to death", "hacked to death", "stabbed to death",
     "shot dead", "bludgeoned to death", "burnt alive", "burned alive",
-    "instantaneously", "died on the spot", "spot death", "homicide", "crushed to death"
+    "instantaneously", "died on the spot", "spot death", "homicide", "crushed to death",
+    "commit suicide", "committed suicide", "deceased"
   ],
   "negation_patterns": [
     "did not die", "didn't die", "never died", "not dead", "not fatal", "non-fatal",
@@ -154,11 +155,12 @@
       "grudge", "old grudge", "contract killing", "supari", "hired",
       "threatened earlier", "came armed", "brought a", "brought the", "lured",
       "induced", "posed as", "impersonated", "midnight", "forcefully entered",
-      "with intent to kill"
+      "with intent to kill", "prepared beforehand", "prolonged dispute"
     ],
     "negative": [
       "sudden quarrel", "heated quarrel", "heat of passion", "sudden fight",
       "sudden provocation", "accidental", "accidentally", "without premeditation",
+      "without any prior planning", "without prior planning", "no prior planning",
       "spur of the moment", "spontaneous", "verbal altercation", "rash driving",
       "negligent", "negligence", "inadvertent", "street altercation"
     ]

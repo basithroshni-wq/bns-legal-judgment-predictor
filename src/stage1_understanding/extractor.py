@@ -533,9 +533,12 @@ class IngredientExtractor:
             "did not die", "didn't die", "never died", "not dead", "not fatal",
             "non-fatal", "survived", "saved the victim", "saved his life",
             "saved her life", "no death", "failed to kill", "out of danger",
+            "nobody died", "no one died", "nobody was killed", "no one was killed",
+            "nobody was injured or killed", "nobody was hurt", "no shots were fired",
+            "no casualty", "no casualties", "without killing anyone",
         ])
         death_scrubbed = re.sub(
-            r"\b(?:death\s+threats?|life\s+threats?|threat(?:s|ened)?\s+(?:him|her|them|to)?\s*(?:with\s+)?(?:kill|murder|death)|"
+            r"\b(?:death\s+threats?|life\s+threats?|threat(?:s|ened)?\s+(?:him|her|them|to)?\s*(?:with\s+)?(?:kill|murder|death|shoot\b[^.]{0,30}\bdead)|"
             r"intent\s+to\s+kill|attempt(?:ed|ing)?\s+to\s+(?:kill|murder)|fear\s+of\s+death|without\s+death|"
             r"executed\s+(?:a|the|an)\s+(?:sale|deed|contract|will|agreement|bond|document|order|plan|cheque)|"
             r"fired\s+from\s+(?:the|his|her|their)\s+(?:job|work|office|company|post))\b",
@@ -634,23 +637,37 @@ class IngredientExtractor:
 
         # 5. Number of accused (require actor nouns adjacent to number words to avoid matching 'three hours' / 'four years')
         num_accused = 1
-        actor_nouns = r"(?:accused|persons?|assailants?|men|miscreants?|youths?|culprits?|attackers?|associates?|relatives?|boys?|in-laws?|people|individuals?|robbers?|dacoits?)"
-        num_match = re.search(rf"\b([0-9]+)\s+(?:armed\s+)?{actor_nouns}\b", text_lower)
-        if num_match:
+        num_words = self.lexicon.get("number_words", {})
+        actor_nouns = (
+            r"(?:accused|persons?|assailants?|men|miscreants?|youths?|culprits?|attackers?|"
+            r"associates?|relatives?|boys?|in-laws?|people|individuals?|robbers?|dacoits?|"
+            r"members?|brokers?|directors?|villagers?|accomplices?)"
+        )
+        actor_adj = r"(?:(?:armed|masked|unidentified|unknown|real\s+estate)\s+){0,2}"
+        mob_of = re.search(r"\b(?:mob|gang)\s+of\s+([0-9]+|[a-z]+)\b", text_lower)
+        num_match = re.search(rf"\b([0-9]+)\s+{actor_adj}{actor_nouns}\b", text_lower)
+        if mob_of:
+            raw_c = mob_of.group(1)
+            if raw_c.isdigit():
+                num_accused = max(1, int(raw_c))
+            elif raw_c in num_words:
+                num_accused = max(1, int(num_words[raw_c]))
+            else:
+                num_accused = 6 if "mob" in mob_of.group(0) else 5
+        elif num_match:
             num_accused = max(1, int(num_match.group(1)))
         else:
             id_matches = re.findall(r"\ba-?[0-9]+\b", text_lower)
             if len(set(id_matches)) >= 2:
                 num_accused = len(set(id_matches))
             else:
-                num_words = self.lexicon.get("number_words", {})
                 if re.search(r"\b(mob|gang)\b", text_lower):
                     num_accused = 6 if "mob" in text_lower else 5
                 else:
                     for word, count in sorted(num_words.items(), key=lambda kv: -kv[1]):
                         if word in {"mob", "gang", "group"}:
                             continue
-                        if re.search(rf"\b{re.escape(word)}\s+(?:armed\s+)?{actor_nouns}\b", text_lower):
+                        if re.search(rf"\b{re.escape(word)}\s+{actor_adj}{actor_nouns}\b", text_lower):
                             num_accused = count
                             break
 

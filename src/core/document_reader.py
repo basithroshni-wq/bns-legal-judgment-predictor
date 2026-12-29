@@ -3,9 +3,9 @@ import re
 from typing import BinaryIO, Tuple, Union
 
 _VERDICT_START_RE = re.compile(
-    r"^\s*(?:final\s+order|judgment\s+order|order\s+and\s+sentence|sentencing\s+order|disposal|conclusion\s+and\s+order)\s*[:\-]?\s*$"
+    r"^\s*(?:final\s+order|judgment\s+(?:and|&)\s+order|judgment\s+order|order\s+and\s+sentence|sentencing\s+order|disposal|conclusion\s+and\s+order)\s*[:\-]?\s*$"
     r"|\b(?:final\s+order\s*[:\-]|we\s+accordingly\s+(?:dismiss|allow|dispose)|"
-    r"convicted\s+under\s+section\s+[0-9]|sentenced\s+to\s+undergo|appeal\s+is\s+hereby\s+(?:dismissed|allowed))\b",
+    r"convicted\s+under\s+(?:section|ipc)\s+[0-9]|sentenced\s+to\s+undergo|appeal\s+is\s+hereby\s+(?:dismissed|allowed))\b",
     flags=re.IGNORECASE | re.MULTILINE,
 )
 
