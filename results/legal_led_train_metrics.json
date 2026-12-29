@@ -1,0 +1,25 @@
+{
+  "backbone": "nsi319/legal-led-base-16384",
+  "train_samples": 1000,
+  "val_samples": 100,
+  "max_input": 2048,
+  "max_target": 256,
+  "grad_accum": 4,
+  "epochs": 2,
+  "best_score_loss": 2.7755,
+  "epoch_history": [
+    {
+      "epoch": 1,
+      "train_loss": 3.1695,
+      "val_loss": 2.8315,
+      "epoch_seconds": 414.7
+    },
+    {
+      "epoch": 2,
+      "train_loss": 2.6851,
+      "val_loss": 2.7755,
+      "epoch_seconds": 413.3
+    }
+  ],
+  "platform": "Kaggle GPU T4 x2"
+}

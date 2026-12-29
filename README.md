@@ -54,12 +54,15 @@ git clone --depth 1 https://github.com/basithroshni-wq/bns-legal-judgment-predic
 - **Gated (Requires `HF_TOKEN` in Colab Secrets / env):** `Exploration-Lab/IL-TUR` (`lsi` 66.1k rows, `cjpe` 42.5k, `summ` 7.13k, `bail` 354k), `opennyaiorg/InRhetoricalRoles`.
 - **Direct Pretrained Weights:** `law-ai/InLegalBERT`, `NamanAnand66/Nyaya-1.5B`, `nsi319/legal-led-base-16384`.
 
-## Verified Phase 4 `IN-Abs` Summariser ROUGE Benchmark (25 Real Indian SC Judgments)
+## Verified Phases 4–5 `IN-Abs` Summariser ROUGE Benchmark (25 Real Indian SC Judgments)
 
 | Model | ROUGE-1 | ROUGE-2 | ROUGE-L | Compression% | Mean Latency (ms) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| `LegalSummarizer (extractive, k=6)` | **35.25** | **9.10** | **17.68** | 11.8% | **208.9** |
+| `LegalSummarizer (extractive, k=6)` | **35.25** | **9.10** | **17.68** | 11.8% | **177.6** |
 | `zero-shot nsi319/legal-led-base-16384` | 22.20 | 4.87 | 14.17 | 4.9% | 3419.9 |
+| `fine-tuned legal-led-base-16384 (1k IN-Abs, 2ep)` | 24.37 | 6.22 | 15.37 | 5.3% | 2187.8 |
+
+*Fine-tuning `nsi319/legal-led-base-16384` on `1,000` `IN-Abs` judgments (Kaggle GPU T4 x2, `train_loss: 3.1695 → 2.6851`, `val_loss: 2.8315 → 2.7755`) improved every ROUGE metric over zero-shot (`+2.17` R1, `+1.35` R2, `+1.20` RL) and ran `36%` faster. Our zero-hallucination, CPU-only extractive `LegalSummarizer` still wins by **`+10.88` ROUGE-1**, **`+2.88` ROUGE-2**, **`+2.31` ROUGE-L**, and **`12.3×` lower latency**.*
 
 ## Verified Phase 4 `law-ai/InLegalBERT` Training (`Exploration-Lab/IL-TUR`, `lsi`, 5,000 train / 5,000 val, 50 labels)
 
