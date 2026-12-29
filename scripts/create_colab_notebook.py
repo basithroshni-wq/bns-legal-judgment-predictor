@@ -157,8 +157,8 @@ for name in [
         display(Image(filename=p, width=900))
 """),
             code_cell("""
-# 8. Optional: Launch live interactive Streamlit web demo via Cloudflare quick tunnel
-LAUNCH_STREAMLIT = False  # Set True and run this cell for a shareable HTTPS demo link!
+# 8. Launch live interactive Streamlit web demo via Cloudflare quick tunnel (enabled by default!)
+LAUNCH_STREAMLIT = True  # Opens a public HTTPS URL to your full live Streamlit app!
 if LAUNCH_STREAMLIT:
     import subprocess, time, re
     !wget -q https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -O /tmp/cloudflared && chmod +x /tmp/cloudflared
