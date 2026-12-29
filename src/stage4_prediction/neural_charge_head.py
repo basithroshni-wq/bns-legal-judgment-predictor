@@ -19,6 +19,7 @@ class NeuralChargeHead:
         self.model_dir = model_dir
         self.threshold = threshold
         self.available = False
+        self.load_error: Optional[str] = None
         self.labels: List[str] = []
         self.label_map_ipc: Dict[str, str] = {}
         self.temperature: float = 1.0
@@ -69,8 +70,10 @@ class NeuralChargeHead:
             self._device = "cuda" if torch.cuda.is_available() else "cpu"
             self._model.to(self._device).eval()
             self.available = True
-        except Exception:
+            self.load_error = None
+        except Exception as exc:
             self.available = False
+            self.load_error = f"{type(exc).__name__}: {exc}"
 
     def predict_proba(self, text: str) -> Dict[str, float]:
         """Returns {ipc_section: probability} for all trained labels, or {} if unavailable."""

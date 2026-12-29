@@ -101,6 +101,7 @@ def plot_ablation(plt, results_dir: str, out_dir: str) -> bool:
         "hybrid_fusion (Nyaya-1.5B+Lex)": "Nyaya-1.5B\n+Lexicon",
         "llm_only_1shot (Qwen2.5-3B)": "Qwen2.5-3B\n1-Shot",
         "hybrid_fusion (Qwen2.5-3B+Lex)": "Qwen2.5-3B\n+Lexicon",
+        "neuro_symbolic_full (InLegalBERT+Graph+BM25+Mask)": "Full 4-Stage\nInLegalBERT",
     }
     labels = [short_labels.get(r["config"], r["config"]) for r in rows]
     field_acc = [float(r["field_acc_pct"]) for r in rows]

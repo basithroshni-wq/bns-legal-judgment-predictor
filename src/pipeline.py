@@ -141,19 +141,30 @@ class LegalJudgementPredictorPipeline:
         raw_sentence_bucket = raw_propagation["sentence_bucket"]
 
         # Optional fine-tuned InLegalBERT fusion (only active when weights exist)
+        # Neuro-symbolic consistency guard: never fuse fatal-only homicide charges when death_caused=False
+        _FATAL_ONLY_IPC = {"300", "302", "303", "304", "304A", "304B", "306", "396"}
         neural_charge_list: List[Dict[str, Any]] = []
         if self.neural_head.available:
             neural_preds = self.neural_head.predict_charges(working_text, top_k=5)
             for sec, prob in neural_preds:
                 stat = self.aligner.get_by_ipc(sec)
+                contradicts_facts = (
+                    (not sanitized_ingredients.death_caused and sec in _FATAL_ONLY_IPC)
+                    or (
+                        sanitized_ingredients.weapon_category == "vehicle"
+                        and not sanitized_ingredients.intent_premeditated
+                        and sec in {"300", "302", "303", "304", "307"}
+                    )
+                )
+                can_fuse = bool(prob >= self.neural_head.threshold and stat is not None and not contradicts_facts)
                 neural_charge_list.append({
                     "ipc": sec,
                     "bns": stat.bns if stat else None,
                     "title": stat.title if stat else None,
                     "probability": round(float(prob), 4),
-                    "fused": bool(prob >= self.neural_head.threshold and stat is not None),
+                    "fused": can_fuse,
                 })
-                if prob >= self.neural_head.threshold and sec not in pred_ipc and stat is not None:
+                if can_fuse and sec not in pred_ipc:
                     pred_ipc.append(sec)
 
         # Enforce hard statutory bounds (0% violations)
