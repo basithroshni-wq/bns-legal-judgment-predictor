@@ -1,0 +1,46 @@
+{
+  "evaluation_scheme": "split_conformal_iltur_lsi_dev_to_test",
+  "n_cal": 10181,
+  "n_cases": 13019,
+  "ece_10bin": 0.0291,
+  "top1_accuracy": 0.5599,
+  "coverage_curve": [
+    {"target_coverage": 0.5, "empirical_coverage": 0.6086, "mean_set_size": 1.548, "abstain_rate": 0.0, "q_hat": 0.8909},
+    {"target_coverage": 0.6, "empirical_coverage": 0.6487, "mean_set_size": 1.984, "abstain_rate": 0.0004, "q_hat": 0.908},
+    {"target_coverage": 0.7, "empirical_coverage": 0.7205, "mean_set_size": 2.98, "abstain_rate": 0.0306, "q_hat": 0.9292},
+    {"target_coverage": 0.75, "empirical_coverage": 0.764, "mean_set_size": 3.772, "abstain_rate": 0.1346, "q_hat": 0.9398},
+    {"target_coverage": 0.8, "empirical_coverage": 0.8124, "mean_set_size": 5.059, "abstain_rate": 0.3932, "q_hat": 0.9516},
+    {"target_coverage": 0.85, "empirical_coverage": 0.8638, "mean_set_size": 7.109, "abstain_rate": 0.766, "q_hat": 0.9643},
+    {"target_coverage": 0.9, "empirical_coverage": 0.9049, "mean_set_size": 10.095, "abstain_rate": 0.9725, "q_hat": 0.9757},
+    {"target_coverage": 0.95, "empirical_coverage": 0.9529, "mean_set_size": 17.315, "abstain_rate": 0.9999, "q_hat": 0.9878}
+  ],
+  "reliability_bins": [
+    {"bin": "0.0-0.1", "mean_conf": 0.0813, "accuracy": 0.1522, "count": 92},
+    {"bin": "0.1-0.2", "mean_conf": 0.1554, "accuracy": 0.1997, "count": 596},
+    {"bin": "0.2-0.3", "mean_conf": 0.2521, "accuracy": 0.3215, "count": 1045},
+    {"bin": "0.3-0.4", "mean_conf": 0.3521, "accuracy": 0.3485, "count": 1363},
+    {"bin": "0.4-0.5", "mean_conf": 0.4525, "accuracy": 0.4542, "count": 1812},
+    {"bin": "0.5-0.6", "mean_conf": 0.5517, "accuracy": 0.5396, "count": 2511},
+    {"bin": "0.6-0.7", "mean_conf": 0.6499, "accuracy": 0.6971, "count": 2750},
+    {"bin": "0.7-0.8", "mean_conf": 0.7443, "accuracy": 0.7844, "count": 2291},
+    {"bin": "0.8-0.9", "mean_conf": 0.8325, "accuracy": 0.8094, "count": 556},
+    {"bin": "0.9-1.0", "mean_conf": 0.9064, "accuracy": 1.0, "count": 3}
+  ],
+  "method": "platt_scaling_a_logit_plus_b",
+  "platt_a": 1.0847,
+  "platt_b": -2.2201,
+  "temperature": 0.9219,
+  "uncalibrated_ece_10bin": 0.317,
+  "pure_temp_only_ece_10bin": 0.3778,
+  "pure_temp_only_T": 0.6529,
+  "calibrated_threshold": 0.2,
+  "calibrated_test_metrics": {
+    "threshold": 0.2,
+    "micro_f1": 0.4133,
+    "macro_f1": 0.2693,
+    "p_at_1": 0.5598,
+    "p_at_3": 0.4137,
+    "p_at_5": 0.3447,
+    "hamming": 0.0523
+  }
+}

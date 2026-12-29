@@ -100,4 +100,4 @@ Phase 4 also adds **Split Conformal Prediction** (`SplitConformalCalibrator`, 90
 | **0.90** | **0.9041** | **11.718** | 96.6% | 0.9762 |
 | **0.95** | **0.9513** | **18.859** | 100.0% | 0.9838 |
 
-*(Every nominal target level is met or exceeded on untouched `lsi_test`. Post-hoc temperature scaling is planned next to reduce `ECE = 0.3172` and tighten prediction-set sizes.)*
+*(Every nominal target level is met or exceeded on untouched `lsi_test`. **Post-hoc 2-parameter Platt scaling (`sigmoid(1.0847·z - 2.2201)`)** cut 10-bin ECE by **90.8%** — from `0.3170` → **`0.0291`** — and tightened mean set sizes across targets: `11.72 → 10.10` @90%, `6.88 → 5.06` @80%, `4.76 → 2.98` @70%, `2.58 → 1.55` @50% (`0%` abstain); see [conformal_before_after_temp.png](results/plots/conformal_before_after_temp.png).)*

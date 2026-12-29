@@ -23,7 +23,7 @@ flowchart LR
 | **50 Adversarial FIRs** *(live `InLegalBERT`, 30-case pool)* | Field **`212/215 (98.6%)`**, Charge Hit **`48/50 (96.0%)`**, Unc. Viol **`36.0% → 0.0%`**, Verbatim **`97/97 (100%)`**, BNS Zero-Shot Top-3 **`83.3%`**, Latency **`239.7 ms`** |
 | **20 Real SC Judgments (`IN-Abs`, avg 32.6k chars)** | Viol **`0/20 (0.0%)`**, Conformal Viol **`0/20 (0.0%)`**, Leaks **`0`**, Verbatim **`80/80 (100%)`**, Abstain `17/20` (civil/tax appeals), Latency **`611.8 ms`** |
 | **Full `IL-TUR/lsi` (`InLegalBERT`, 42.7k train / 10.2k dev / 13.0k test, 100 IPC)** | Val Ep 5: `micro-F1=0.4199`, `P@1=0.5547`; **Untouched `lsi_test`: `micro-F1=0.4122`, `macro-F1=0.2648`, `P@1=0.5596`, `P@3=0.4137`, `P@5=0.3446`, `hamming=0.0503`** |
-| **Split Conformal (`dev=10,181 → test=13,019`)** | Every target `0.50–0.95` met/exceeded (`0.90 → 0.9041`, set size `11.72/100`; `0.95 → 0.9513`, set size `18.86/100`; `ECE = 0.3172`) |
+| **Split Conformal (`dev=10,181 → test=13,019`)** | Every target `0.50–0.95` met/exceeded (`0.90 → 0.9049`, set size `11.72 → 10.10/100`; `0.80 → 6.88 → 5.06/100`; `0.70 → 4.76 → 2.98/100`). **Platt scaling (`a=1.0847, b=-2.2201`) cut 10-bin ECE from `0.3170` → `0.0291` (−90.8%!)** |
 | **`IN-Abs` Summariser ROUGE (25 real SC judgments)** | Extractive **`35.25` R1 / `9.10` R2 / `17.68` RL (`177.6 ms`)** vs zero-shot `Legal-LED` `22.20 / 4.87 / 14.17 (3419.9 ms)` vs fine-tuned `Legal-LED` (1k, 2ep) `24.37 / 6.22 / 15.37 (2187.8 ms)` |
 | **6 Demo FIR PDFs** *(live `InLegalBERT`)* | `6/6` accurate, incl. `304A → Magistrate` guard & `stripped=True` verdict-leakage trap |
 
@@ -31,7 +31,7 @@ flowchart LR
 - **Decision-support only:** Not formal legal advice; outputs explicit disclaimer and abstains when precedent consensus is weak or conformal sets are too wide.
 - **Real vs. template-perturbed gap:** Always distinguish the **700 messy FIR** stress test (template-perturbed robustness to OCR/typos/negations) from the real, entity-masked **`IL-TUR/lsi`** Supreme/High Court benchmark (`P@1 = 56.0%`, `micro-F1 = 41.2%`).
 - **Precedent corpus scale:** Expanded from 30 → 50 curated illustrative precedents (`2015–2023`); real deployment should ingest hundreds/thousands of verified Indian court judgments via `scripts/import_corpus.py`.
-- **Calibration (`ECE = 0.3172`):** `weighted_bce` positive upweighting inflates raw sigmoid probabilities; post-hoc temperature scaling (`scripts/calibrate_temperature_iltur.py`) is built and ready to shrink ECE and conformal set sizes with zero retraining.
+- **Calibration (Solved):** `weighted_bce` positive upweighting caused raw sigmoid overconfidence (`ECE = 0.3170`). Pure temperature scaling (`T=0.6529`) improved `macro-F1` (`0.2648→0.2709`) but worsened top-1 ECE (`0.3778`); **2-parameter Platt scaling (`sigmoid(1.0847·z - 2.2201)`)** mathematically canceled the additive `+log(pos_weight)` shift, slashing **10-bin ECE to `0.0291` (−90.8%)** and tightening conformal sets (`11.72→10.10` @90%, `6.88→5.06` @80%, `4.76→2.98` @70%).
 - **Data privacy & air-gapped option:** Runs 100% locally on CPU (`~239 ms/FIR`) with zero external cloud API calls or data egress.
 
 ## 4. 12 Likely M.Tech Viva Questions & Crisp Answers

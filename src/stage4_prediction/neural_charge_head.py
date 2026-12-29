@@ -23,6 +23,8 @@ class NeuralChargeHead:
         self.labels: List[str] = []
         self.label_map_ipc: Dict[str, str] = {}
         self.temperature: float = 1.0
+        self.platt_a: Optional[float] = None
+        self.platt_b: float = 0.0
         self._model = None
         self._tokenizer = None
         self._device = "cpu"
@@ -50,8 +52,15 @@ class NeuralChargeHead:
         temp_path = os.path.join(self.model_dir, "temperature.json")
         if os.path.exists(temp_path):
             with open(temp_path, "r", encoding="utf-8") as f:
-                t_val = float(json.load(f).get("temperature", 1.0))
-                self.temperature = max(0.05, t_val)
+                tdata = json.load(f)
+            if "platt_a" in tdata and "platt_b" in tdata:
+                self.platt_a = float(tdata["platt_a"])
+                self.platt_b = float(tdata["platt_b"])
+                self.temperature = max(0.05, float(tdata.get("temperature", 1.0 / max(1e-6, self.platt_a))))
+                if "calibrated_threshold" in tdata:
+                    self.threshold = float(tdata["calibrated_threshold"])
+            else:
+                self.temperature = max(0.05, float(tdata.get("temperature", 1.0)))
         return True
 
     def decode_label(self, raw_label: str) -> str:
@@ -86,7 +95,11 @@ class NeuralChargeHead:
         )
         inputs = {k: v.to(self._device) for k, v in inputs.items()}
         with torch.no_grad():
-            logits = self._model(**inputs).logits[0] / float(self.temperature)
+            raw_logits = self._model(**inputs).logits[0]
+            if self.platt_a is not None:
+                logits = self.platt_a * raw_logits + self.platt_b
+            else:
+                logits = raw_logits / float(self.temperature)
             probs = torch.sigmoid(logits).detach().cpu().tolist()
         decoded: Dict[str, float] = {}
         for raw_label, p in zip(self.labels, probs):

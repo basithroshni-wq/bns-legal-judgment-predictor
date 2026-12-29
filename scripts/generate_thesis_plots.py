@@ -261,14 +261,14 @@ def plot_conformal_before_after(plt, results_dir: str, out_dir: str) -> bool:
     c_sz = [r["mean_set_size"] for r in cal["coverage_curve"]]
 
     axes[0].plot(u_t, u_sz, "--o", color="#d62728", label=f"Uncalibrated (ECE={uncal.get('ece_10bin', 0):.3f})")
-    axes[0].plot(c_t, c_sz, "-s", color="#2ca02c", linewidth=2.2, label=f"Temp-Scaled T={cal.get('temperature', 1):.2f} (ECE={cal.get('ece_10bin', 0):.3f})")
-    axes[0].set_title("Conformal Mean Set Size (Before vs. After Temp Scaling)")
+    axes[0].plot(c_t, c_sz, "-s", color="#2ca02c", linewidth=2.2, label=f"Platt-Calibrated (ECE={cal.get('ece_10bin', 0):.3f})")
+    axes[0].set_title("Conformal Mean Set Size (Before vs. After Platt Scaling)")
     axes[0].set_xlabel("Nominal Target Coverage (%)")
     axes[0].set_ylabel("Mean Set Size (of 100 statutes)")
     axes[0].legend(fontsize=8.5)
 
     axes[1].plot([0, 1], [0, 1], "--", color="#7f8c8d", label="Ideal")
-    for lbl, obj, col in [("Uncalibrated", uncal, "#d62728"), ("Temp-Scaled", cal, "#2ca02c")]:
+    for lbl, obj, col in [("Uncalibrated", uncal, "#d62728"), ("Platt-Calibrated", cal, "#2ca02c")]:
         vb = [b for b in obj["reliability_bins"] if b["count"] > 0 and b["accuracy"] is not None]
         axes[1].plot([b["mean_conf"] for b in vb], [b["accuracy"] for b in vb], "-o", color=col, label=f"{lbl} (ECE={obj.get('ece_10bin', 0):.3f})")
     axes[1].set_title("Reliability Curve (IL-TUR lsi_test, n=13,019)")
