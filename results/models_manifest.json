@@ -1,0 +1,26 @@
+{
+  "inlegalbert_lsi_full": {
+    "backbone": "law-ai/InLegalBERT",
+    "dataset": "Exploration-Lab/IL-TUR (lsi, 42,750 train / 10,181 dev / 13,019 test, 100 labels, 5 epochs)",
+    "test_micro_f1": 0.4122,
+    "test_p_at_1": 0.5596,
+    "storage": "Google Drive: MyDrive/bns_models/inlegalbert_lsi_full",
+    "local_target_dir": "models/inlegalbert_charges/",
+    "includes": ["config.json", "model.safetensors", "tokenizer*", "labels.json", "threshold.json", "label_map_ipc.json", "metrics.json", "conformal_iltur_calibration.json"]
+  },
+  "inlegalbert_lsi_5k_phase4": {
+    "backbone": "law-ai/InLegalBERT",
+    "dataset": "Exploration-Lab/IL-TUR (lsi, 5,000 train / 5,000 val, 50 labels, 3 epochs)",
+    "val_micro_f1": 0.3713,
+    "storage": "Google Drive: MyDrive/bns_models/inlegalbert_lsi"
+  },
+  "legal_led_inabs": {
+    "backbone": "nsi319/legal-led-base-16384",
+    "dataset": "Yashaswat/Indian-Legal-Text-ABS (IN-Abs, 1,000 train / 100 val, 2 epochs, max_input=2048)",
+    "rouge1": 24.37,
+    "rouge2": 6.22,
+    "rougeL": 15.37,
+    "storage": "Kaggle Notebook Version 1 Output: https://www.kaggle.com/code/basithroshni/notebookb965fe7db5 (legal_led_inabs.zip, 590.8 MB)",
+    "archive_contents": ["config.json", "generation_config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json", "train_metrics.json"]
+  }
+}
