@@ -70,3 +70,31 @@ git clone --depth 1 https://github.com/basithroshni-wq/bns-legal-judgment-predic
 | **3 (Best)** | **0.7912** | **0.60** | **0.3713** | **0.2730** | **0.4752** | **0.3414** | **0.2845** | **0.1106** |
 
 Phase 4 also adds **Split Conformal Prediction** (`SplitConformalCalibrator`, 90% target coverage, statute-clipped sets), a **Factor-Flip `"What-If"` Counterfactual Engine** (`POST /api/counterfactuals`), and full `34/34` passing pytest tests.
+
+## Verified Phase 5 Full-Scale `law-ai/InLegalBERT` (`IL-TUR/lsi`: 42,750 train / 10,181 dev / 13,019 untouched test, 100 labels)
+
+| Split / Epoch | Loss | Tuned Thr | Micro-F1 | Macro-F1 | P@1 | P@3 | P@5 | Hamming Loss |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Val Ep 1 | 0.7001 | 0.65 | 0.3706 | 0.1804 | 0.4973 | 0.3581 | 0.3014 | 0.0565 |
+| Val Ep 2 | 0.5281 | 0.70 | 0.4021 | 0.2213 | 0.5280 | 0.3937 | 0.3318 | 0.0520 |
+| Val Ep 3 | 0.4755 | 0.70 | 0.4145 | 0.2543 | 0.5469 | 0.4076 | 0.3409 | 0.0514 |
+| Val Ep 4 | 0.4440 | 0.70 | 0.4180 | 0.2659 | 0.5569 | 0.4160 | 0.3467 | 0.0508 |
+| **Val Ep 5 (Best)** | **0.4293** | **0.70** | **0.4199** | **0.2645** | **0.5547** | **0.4173** | **0.3482** | **0.0499** |
+| **Untouched `lsi_test` (13,019 rows)** | — | **0.70** | **0.4122** | **0.2648** | **0.5596** | **0.4137** | **0.3446** | **0.0503** |
+
+- **Checkpoint Backup:** Google Drive (`/content/drive/MyDrive/bns_models/inlegalbert_lsi_full`).
+- **`IL-TUR → IPC` Label Map:** `scripts/build_ilsi_label_map.py` decoded **`98/100`** statutes (`38` directly verified in the core BNS mapping). Live smoke test: murder FIR → `IPC 304 (91.9%), 302 (91.5%), 300 (83.6%)`; rash driving FIR → `IPC 304A (89.2%), 304 (84.2%), 279 (83.4%), 337 (70.7%)`.
+- **Zero-Shot BNS Transfer:** `BNSZeroShotMatcher` indexes all **358** official `navaneeth005/BNS_definitions` provisions via sparse BM25 (CPU-safe, no cosine similarity).
+- **Tests:** **`40/40`** passing pytest tests.
+
+### Verified Phase 5 Split Conformal Coverage (`dev=10,181 → test=13,019`, `ECE(10-bin) = 0.3172`)
+
+| Nominal Target | Empirical Coverage | Mean Set Size (of 100) | Abstain Rate (>5) | `q_hat` |
+| :---: | :---: | :---: | :---: | :---: |
+| 0.50 | **0.6580** | 2.583 | 9.2% | 0.9529 |
+| 0.70 | **0.7567** | 4.763 | 40.2% | 0.9617 |
+| 0.80 | **0.8238** | 6.881 | 69.2% | 0.9673 |
+| **0.90** | **0.9041** | **11.718** | 96.6% | 0.9762 |
+| **0.95** | **0.9513** | **18.859** | 100.0% | 0.9838 |
+
+*(Every nominal target level is met or exceeded on untouched `lsi_test`. Post-hoc temperature scaling is planned next to reduce `ECE = 0.3172` and tighten prediction-set sizes.)*

@@ -1,0 +1,127 @@
+{
+  "evaluation_scheme": "split_conformal_iltur_lsi_dev_to_test",
+  "n_cal": 10181,
+  "n_cases": 13019,
+  "ece_10bin": 0.3172,
+  "top1_accuracy": 0.5596,
+  "coverage_curve": [
+    {
+      "target_coverage": 0.5,
+      "empirical_coverage": 0.658,
+      "mean_set_size": 2.583,
+      "abstain_rate": 0.0919,
+      "q_hat": 0.9529
+    },
+    {
+      "target_coverage": 0.6,
+      "empirical_coverage": 0.7025,
+      "mean_set_size": 3.571,
+      "abstain_rate": 0.2331,
+      "q_hat": 0.9574
+    },
+    {
+      "target_coverage": 0.7,
+      "empirical_coverage": 0.7567,
+      "mean_set_size": 4.763,
+      "abstain_rate": 0.4017,
+      "q_hat": 0.9617
+    },
+    {
+      "target_coverage": 0.75,
+      "empirical_coverage": 0.7912,
+      "mean_set_size": 5.7,
+      "abstain_rate": 0.5414,
+      "q_hat": 0.9643
+    },
+    {
+      "target_coverage": 0.8,
+      "empirical_coverage": 0.8238,
+      "mean_set_size": 6.881,
+      "abstain_rate": 0.6924,
+      "q_hat": 0.9673
+    },
+    {
+      "target_coverage": 0.85,
+      "empirical_coverage": 0.8641,
+      "mean_set_size": 8.644,
+      "abstain_rate": 0.843,
+      "q_hat": 0.971
+    },
+    {
+      "target_coverage": 0.9,
+      "empirical_coverage": 0.9041,
+      "mean_set_size": 11.718,
+      "abstain_rate": 0.9657,
+      "q_hat": 0.9762
+    },
+    {
+      "target_coverage": 0.95,
+      "empirical_coverage": 0.9513,
+      "mean_set_size": 18.859,
+      "abstain_rate": 0.9998,
+      "q_hat": 0.9838
+    }
+  ],
+  "reliability_bins": [
+    {
+      "bin": "0.0-0.1",
+      "mean_conf": 0.05,
+      "accuracy": null,
+      "count": 0
+    },
+    {
+      "bin": "0.1-0.2",
+      "mean_conf": 0.15,
+      "accuracy": null,
+      "count": 0
+    },
+    {
+      "bin": "0.2-0.3",
+      "mean_conf": 0.25,
+      "accuracy": null,
+      "count": 0
+    },
+    {
+      "bin": "0.3-0.4",
+      "mean_conf": 0.3743,
+      "accuracy": 0.1429,
+      "count": 7
+    },
+    {
+      "bin": "0.4-0.5",
+      "mean_conf": 0.4538,
+      "accuracy": 0.1519,
+      "count": 79
+    },
+    {
+      "bin": "0.5-0.6",
+      "mean_conf": 0.5546,
+      "accuracy": 0.1651,
+      "count": 218
+    },
+    {
+      "bin": "0.6-0.7",
+      "mean_conf": 0.6571,
+      "accuracy": 0.216,
+      "count": 500
+    },
+    {
+      "bin": "0.7-0.8",
+      "mean_conf": 0.756,
+      "accuracy": 0.3231,
+      "count": 1272
+    },
+    {
+      "bin": "0.8-0.9",
+      "mean_conf": 0.8611,
+      "accuracy": 0.4425,
+      "count": 3794
+    },
+    {
+      "bin": "0.9-1.0",
+      "mean_conf": 0.9371,
+      "accuracy": 0.7049,
+      "count": 7149
+    }
+  ]
+}

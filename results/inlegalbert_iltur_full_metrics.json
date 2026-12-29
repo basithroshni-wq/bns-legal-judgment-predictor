@@ -1,0 +1,93 @@
+{
+  "dataset": "data/processed/ilsi_train.jsonl",
+  "backbone": "law-ai/InLegalBERT",
+  "loss": "weighted_bce",
+  "train_size": 42750,
+  "val_size": 10181,
+  "test_size": 13019,
+  "num_labels": 100,
+  "epochs": 5,
+  "batch_size": 32,
+  "max_len": 384,
+  "best_epoch": 5,
+  "best_threshold": 0.7,
+  "best_micro_f1": 0.4199,
+  "macro_f1": 0.2645,
+  "precision_at_1": 0.5547,
+  "precision_at_3": 0.4173,
+  "precision_at_5": 0.3482,
+  "hamming_loss": 0.0499,
+  "epoch_history": [
+    {
+      "epoch": 1,
+      "loss": 0.7001,
+      "thr": 0.65,
+      "micro_f1": 0.3706,
+      "macro_f1": 0.1804,
+      "p_at_1": 0.4973,
+      "p_at_3": 0.3581,
+      "p_at_5": 0.3014,
+      "hamming": 0.0565,
+      "epoch_seconds": 866.2
+    },
+    {
+      "epoch": 2,
+      "loss": 0.5281,
+      "thr": 0.7,
+      "micro_f1": 0.4021,
+      "macro_f1": 0.2213,
+      "p_at_1": 0.528,
+      "p_at_3": 0.3937,
+      "p_at_5": 0.3318,
+      "hamming": 0.052,
+      "epoch_seconds": 887.3
+    },
+    {
+      "epoch": 3,
+      "loss": 0.4755,
+      "thr": 0.7,
+      "micro_f1": 0.4145,
+      "macro_f1": 0.2543,
+      "p_at_1": 0.5469,
+      "p_at_3": 0.4076,
+      "p_at_5": 0.3409,
+      "hamming": 0.0514,
+      "epoch_seconds": 886.3
+    },
+    {
+      "epoch": 4,
+      "loss": 0.444,
+      "thr": 0.7,
+      "micro_f1": 0.418,
+      "macro_f1": 0.2659,
+      "p_at_1": 0.5569,
+      "p_at_3": 0.416,
+      "p_at_5": 0.3467,
+      "hamming": 0.0508,
+      "epoch_seconds": 886.7
+    },
+    {
+      "epoch": 5,
+      "loss": 0.4293,
+      "thr": 0.7,
+      "micro_f1": 0.4199,
+      "macro_f1": 0.2645,
+      "p_at_1": 0.5547,
+      "p_at_3": 0.4173,
+      "p_at_5": 0.3482,
+      "hamming": 0.0499,
+      "epoch_seconds": 887.6
+    }
+  ],
+  "test_metrics": {
+    "threshold": 0.7,
+    "micro_f1": 0.4122,
+    "macro_f1": 0.2648,
+    "p_at_1": 0.5596,
+    "p_at_3": 0.4137,
+    "p_at_5": 0.3446,
+    "hamming": 0.0503
+  },
+  "checkpoint_backup": "Google Drive: /content/drive/MyDrive/bns_models/inlegalbert_lsi_full",
+  "label_map_ipc_decoded": "98/100 (38 verified in core BNS mapping)"
+}
