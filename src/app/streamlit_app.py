@@ -16,14 +16,30 @@ st.set_page_config(
 )
 
 @st.cache_resource
-def load_pipeline():
-    return LegalJudgementPredictorPipeline()
+def load_pipeline(use_real_corpus: bool = False):
+    base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    real_path = os.path.join(base_dir, "data", "processed", "real_case_base_train.json")
+    extras = [real_path] if (use_real_corpus and os.path.exists(real_path)) else None
+    return LegalJudgementPredictorPipeline(extra_cases_paths=extras)
 
 @st.cache_resource(show_spinner="Downloading and loading open-weight model into memory...")
 def load_hf_extractor_cached(model_id: str, load_in_4bit: bool):
     return LLMProvider.load_huggingface_safe(model_id=model_id, load_in_4bit=load_in_4bit)
 
-pipeline = load_pipeline()
+_REAL_CORPUS_PATH = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+    "data", "processed", "real_case_base_train.json",
+)
+st.sidebar.title("⚖️ BNS Legal Predictor")
+st.sidebar.markdown("**M.Tech Project | Indian Criminal Law**")
+st.sidebar.caption("🔒 100% Local & Open-Weight (No External Cloud APIs)")
+st.sidebar.markdown("---")
+
+corpus_options = ["50 Curated Seeds (Fast Demo)"]
+if os.path.exists(_REAL_CORPUS_PATH):
+    corpus_options.append("Real SC Judgments + 50 Seeds")
+corpus_choice = st.sidebar.selectbox("Precedent Case-Base:", corpus_options)
+pipeline = load_pipeline(use_real_corpus=(corpus_choice == "Real SC Judgments + 50 Seeds"))
 
 # Sample FIR Templates for quick testing
 SAMPLE_FIRS = {
@@ -49,11 +65,7 @@ SAMPLE_FIRS = {
     )
 }
 
-# Sidebar
-st.sidebar.title("⚖️ BNS Legal Predictor")
-st.sidebar.markdown("**M.Tech Project | Indian Criminal Law**")
-st.sidebar.caption("🔒 100% Local & Open-Weight (No External Cloud APIs)")
-st.sidebar.markdown("---")
+# Sidebar already initialized above (Precedent Case-Base selector)
 
 # LLM Engine Selector (Strictly Local & Open-Weight)
 st.sidebar.subheader("Stage 1 Extractor Engine")
@@ -132,7 +144,8 @@ conf_status = (
 )
 st.sidebar.info(
     f"📘 **Statute Nodes:** {len(pipeline.aligner.by_ipc)} IPC & BNS sections\n\n"
-    f"🏛️ **Case-Base:** {len(pipeline.case_base.raw_cases)} Masked Precedents\n\n"
+    f"🏛️ **Case-Base:** {len(pipeline.case_base.raw_cases)} Masked Precedents "
+    f"({', '.join(f'{v} {k}' for k, v in pipeline.case_base.source_counts.items())})\n\n"
     f"🧠 **InLegalBERT:** {neural_status}\n\n"
     f"🆕 **BNS Zero-Shot:** {bns_zs_status}\n\n"
     f"📏 **Conformal:** {conf_status}\n\n"

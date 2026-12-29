@@ -1,0 +1,154 @@
+{
+  "dataset": "Yashaswat/Indian-Legal-Text-ABS",
+  "train_pool": {
+    "scanned": 3599,
+    "kept": 451,
+    "verdict_stripped_count": 29,
+    "sentence_sources": {
+      "extracted_from_verdict": 186,
+      "statutory_midpoint": 265
+    },
+    "date_sources": {
+      "extracted_year": 448,
+      "default_historical": 3
+    },
+    "top_15_ipc": [
+      [
+        "302",
+        233
+      ],
+      [
+        "34",
+        97
+      ],
+      [
+        "149",
+        59
+      ],
+      [
+        "304",
+        48
+      ],
+      [
+        "307",
+        45
+      ],
+      [
+        "120B",
+        40
+      ],
+      [
+        "409",
+        40
+      ],
+      [
+        "420",
+        34
+      ],
+      [
+        "323",
+        26
+      ],
+      [
+        "326",
+        22
+      ],
+      [
+        "324",
+        20
+      ],
+      [
+        "376",
+        15
+      ],
+      [
+        "471",
+        15
+      ],
+      [
+        "406",
+        14
+      ],
+      [
+        "325",
+        12
+      ]
+    ]
+  },
+  "held_out_eval": {
+    "scanned": 1000,
+    "kept": 112,
+    "verdict_stripped_count": 4,
+    "sentence_sources": {
+      "extracted_from_verdict": 50,
+      "statutory_midpoint": 62
+    },
+    "date_sources": {
+      "extracted_year": 112
+    },
+    "top_15_ipc": [
+      [
+        "302",
+        51
+      ],
+      [
+        "34",
+        21
+      ],
+      [
+        "420",
+        13
+      ],
+      [
+        "307",
+        13
+      ],
+      [
+        "149",
+        12
+      ],
+      [
+        "304",
+        11
+      ],
+      [
+        "120B",
+        11
+      ],
+      [
+        "409",
+        7
+      ],
+      [
+        "324",
+        6
+      ],
+      [
+        "395",
+        6
+      ],
+      [
+        "471",
+        5
+      ],
+      [
+        "323",
+        5
+      ],
+      [
+        "326",
+        5
+      ],
+      [
+        "465",
+        4
+      ],
+      [
+        "379",
+        4
+      ]
+    ]
+  },
+  "train_path": "data/processed\\real_case_base_train.json",
+  "eval_path": "data/processed\\real_case_base_eval.json"
+}

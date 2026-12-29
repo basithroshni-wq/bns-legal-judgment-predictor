@@ -101,3 +101,16 @@ Phase 4 also adds **Split Conformal Prediction** (`SplitConformalCalibrator`, 90
 | **0.95** | **0.9513** | **18.859** | 100.0% | 0.9838 |
 
 *(Every nominal target level is met or exceeded on untouched `lsi_test`. **Post-hoc 2-parameter Platt scaling (`sigmoid(1.0847·z - 2.2201)`)** cut 10-bin ECE by **90.8%** — from `0.3170` → **`0.0291`** — and tightened mean set sizes across targets: `11.72 → 10.10` @90%, `6.88 → 5.06` @80%, `4.76 → 2.98` @70%, `2.58 → 1.55` @50% (`0%` abstain); see [conformal_before_after_temp.png](results/plots/conformal_before_after_temp.png).)*
+
+## Verified Phase 8 Real-to-Real Scaling Benchmark (`112` Untouched Held-Out Indian SC Criminal Judgments)
+
+Scaled the precedent pool from **`50` curated seeds** to **`501` precedents** (`451` real Indian Supreme Court criminal judgments from ungated `IN-Abs`, `99.3%` real extracted years + `50` curated seeds) with **2-stage coarse-to-fine retrieval (`BM25 + PPR → top-60 → WL + OT`)**:
+
+| Corpus Mode | Pool Size | Any-IPC Hit% | Primary-IPC Hit% | Viol% | Leaks | Abstain% | Verbatim% | Mean Latency (CPU)* |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `50_curated_seeds` | 50 | 58.0% | 52.7% | **0.0%** | 0 | 62.5% | **100.0%** | 806.8 ms |
+| `real_sc_corpus_only` | 451 | 68.8% | **64.3%** | **0.0%** | 0 | **35.7%** | **100.0%** | 1026.3 ms |
+| **`real_sc_plus_50_seeds`** | **501** | **69.6%** | **64.3%** | **0.0%** | 0 | 39.3% | **100.0%** | 1073.9 ms |
+
+*\*Includes live Platt-calibrated `InLegalBERT` encoding 512 tokens of long 2,500-char SC judgments on laptop CPU; 9× corpus expansion added only `+220 ms` thanks to 2-stage coarse-to-fine shortlisting.*
+- **Tests:** **`46/46`** passing pytest tests. **Plots:** 6 publication-ready 300-DPI PNGs in `results/plots/`.

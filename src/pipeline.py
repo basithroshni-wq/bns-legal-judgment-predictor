@@ -31,6 +31,8 @@ class LegalJudgementPredictorPipeline:
         self,
         mapping_path: Optional[str] = None,
         seed_cases_path: Optional[str] = None,
+        extra_cases_paths: Optional[List[str]] = None,
+        coarse_top_n: int = 60,
         llm_callable=None,
         merge_strategy: str = "hybrid",
         summary_llm_callable=None,
@@ -40,7 +42,8 @@ class LegalJudgementPredictorPipeline:
         self.extractor = IngredientExtractor(llm_callable=llm_callable, merge_strategy=merge_strategy)
         self.validator = FactValidator()
         self.builder = GraphBuilder()
-        self.case_base = CaseBaseLegalKG(seed_cases_path)
+        self.case_base = CaseBaseLegalKG(seed_cases_path, extra_paths=extra_cases_paths)
+        self.coarse_top_n = max(10, int(coarse_top_n))
         
         # Retrieval components (graph + lexical BM25, no cosine)
         self.ppr = PersonalizedPageRankSimilarity()
@@ -126,10 +129,18 @@ class LegalJudgementPredictorPipeline:
         admissible_precedents = self.case_base.get_admissible_precedents(query_date=query_date)
 
         # Stage 3: Hybrid Graph + Lexical BM25 Retrieval (no cosine)
+        # 2-stage coarse-to-fine shortlisting keeps CPU fast when corpus > 80 cases
         s_ppr = self.ppr.compute_similarity(sanitized_ingredients.model_dump(), admissible_precedents)
-        s_wl = self.wl_kernel.compute_similarity(query_graph, admissible_precedents)
-        s_ot = self.ot.compute_similarity(query_graph, admissible_precedents)
         s_bm25 = self.bm25.compute_similarity(working_text, admissible_precedents)
+        if len(admissible_precedents) > 80:
+            shortlist_ids = {cid for cid, _ in s_ppr[: self.coarse_top_n]} | {cid for cid, _ in s_bm25[: self.coarse_top_n]}
+            fine_pool = [item for item in admissible_precedents if item[0] in shortlist_ids]
+            s_ppr = [pair for pair in s_ppr if pair[0] in shortlist_ids]
+            s_bm25 = [pair for pair in s_bm25 if pair[0] in shortlist_ids]
+        else:
+            fine_pool = admissible_precedents
+        s_wl = self.wl_kernel.compute_similarity(query_graph, fine_pool)
+        s_ot = self.ot.compute_similarity(query_graph, fine_pool)
         fused_ranked = self.fusion.fuse_rankings(s_ppr, s_wl, s_ot, top_k=top_k, bm25_scores=s_bm25)
         calibrated_ranked = self.fusion.compute_raw_support(
             fused_ranked, s_ppr, s_wl, s_ot, bm25_scores=s_bm25
@@ -196,7 +207,7 @@ class LegalJudgementPredictorPipeline:
             base_ingredients=sanitized_ingredients,
             base_ipc=pred_ipc,
             base_bucket=statute_result["final_imprisonment_bucket"],
-            admissible_precedents=admissible_precedents,
+            admissible_precedents=fine_pool,
             top_k=top_k,
         )
 

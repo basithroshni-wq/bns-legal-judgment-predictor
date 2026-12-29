@@ -26,6 +26,7 @@ def health():
         "service": "bns_legal_predictor",
         "sections_loaded": len(pipeline.aligner.by_ipc),
         "precedents_loaded": len(pipeline.case_base.raw_cases),
+        "precedent_sources": pipeline.case_base.source_counts,
         "inlegalbert_active": pipeline.neural_head.available,
         "inlegalbert_threshold": pipeline.neural_head.threshold,
         "inlegalbert_temperature": pipeline.neural_head.temperature,

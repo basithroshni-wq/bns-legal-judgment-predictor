@@ -284,6 +284,55 @@ def plot_conformal_before_after(plt, results_dir: str, out_dir: str) -> bool:
     return True
 
 
+def plot_corpus_scaling(plt, results_dir: str, out_dir: str) -> bool:
+    import numpy as np
+
+    csv_path = os.path.join(results_dir, "real_vs_seed_comparison.csv")
+    if not os.path.exists(csv_path):
+        return False
+    with open(csv_path, "r", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    if not rows:
+        return False
+
+    labels = [f"{r['corpus_mode'].replace('_', ' ').title()}\n(n={r['pool_size']})" for r in rows]
+    any_hit = [float(r["any_ipc_hit_pct"]) for r in rows]
+    prim_hit = [float(r["primary_ipc_hit_pct"]) for r in rows]
+    abst = [float(r["abstain_pct"]) for r in rows]
+    lat = [float(r["mean_latency_ms"]) for r in rows]
+
+    x = np.arange(len(labels))
+    fig, axes = plt.subplots(1, 2, figsize=(11.6, 4.4))
+    w = 0.25
+    b1 = axes[0].bar(x - w, any_hit, width=w, color="#1f77b4", label="Any-IPC Hit%")
+    b2 = axes[0].bar(x, prim_hit, width=w, color="#2ca02c", label="Primary-IPC Hit%")
+    b3 = axes[0].bar(x + w, abst, width=w, color="#ff7f0e", alpha=0.85, label="Abstain%")
+    for bars in (b1, b2, b3):
+        for b in bars:
+            v = b.get_height()
+            axes[0].text(b.get_x() + b.get_width() / 2, v + 1.0, f"{v:.1f}%", ha="center", fontsize=7.5)
+    axes[0].set_title("Held-Out Real SC Judgment Retrieval Scaling")
+    axes[0].set_xticks(x)
+    axes[0].set_xticklabels(labels, fontsize=8.5)
+    axes[0].set_ylim(0, 112)
+    axes[0].set_ylabel("Percentage (%)")
+    axes[0].legend(fontsize=8)
+
+    lb = axes[1].bar(x, lat, width=0.5, color=["#6c757d", "#1f77b4", "#2ca02c"])
+    for b, v in zip(lb, lat):
+        axes[1].text(b.get_x() + b.get_width() / 2, v + 6, f"{v:.0f} ms", ha="center", fontsize=8.5)
+    axes[1].set_title("Mean CPU Latency (2-Stage Coarse-to-Fine)")
+    axes[1].set_xticks(x)
+    axes[1].set_xticklabels(labels, fontsize=8.5)
+    axes[1].set_ylim(0, max(380, max(lat) + 80))
+    axes[1].set_ylabel("Mean Latency (ms / case)")
+
+    fig.tight_layout()
+    fig.savefig(os.path.join(out_dir, "corpus_scaling_comparison.png"), dpi=300, bbox_inches="tight")
+    plt.close(fig)
+    return True
+
+
 def main():
     base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     results_dir = os.path.join(base_dir, "results")
@@ -297,6 +346,7 @@ def main():
         ("ablation_comparison.png", plot_ablation),
         ("conformal_coverage_ece.png", plot_conformal),
         ("conformal_before_after_temp.png", plot_conformal_before_after),
+        ("corpus_scaling_comparison.png", plot_corpus_scaling),
         ("summarizer_rouge.png", plot_rouge),
     ]:
         ok = fn(plt, results_dir, out_dir)
